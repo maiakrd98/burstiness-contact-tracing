@@ -5,44 +5,131 @@ import contact_process as cp
 import infection_process as ip
 import matplotlib.pyplot as plt
 
-def likelihood_integrand(u, pos_cases, alpha, beta, psi):
 
-    #print(pos_cases)
+def likelihood_integrand_pos_cases(u, pos_cases, alpha, beta, psi):
+    '''
+    Calculates the integrand of the likelihood function for psi, using only \
+    positive cases. This is equal to:
+
+    f_l(u; psi) product_{j=1}^{chi_i} integral_{start_ij}^{end_ij} \
+    f_epsilon(t-u; psi) dt
+
+    where f_l is the pdf for the lag distribution, f_epsilon is the pdf for \
+    the infectiousness distribution, chi_i is the number of new infections \
+    caused by the ith index case, start_ij is the start time of the contact \
+    between index case i and new infection j, and end_ij is the end time of \
+    that contact.
+
+    Parameters
+    ----------
+    u : float
+        The integration variable.
+
+    pos_cases : Numpy data frame
+        A data frame containing only the positive cases for index case i, \
+        including the start and end times of their contacts. Must include the \
+        columns "start_contact" and "end_contact".
+
+    alpha : float
+        The shape parameter of the overall population generation interval \
+        distribution (which is assumed to be gamma distributed). Must be \
+        positive.
+
+    beta : float
+        The rate parameter of the overall population generation interval \
+        distribution. Note that beta is equal to 1/scale in the scale \
+        parameterization of the gamma distribution. Must be positive.
+
+    psi : float
+        The burstiness parameter to evaluate the likelihood integrand for. \
+        Must be in the interval (0,1).
+
+    Returns
+    -------
+    integrand : float
+        The integrand of the likelihood function for psi, using only positive \
+        cases.
+    '''
 
     eps_dist = stats.gamma(a=psi*alpha, scale=1/beta)
     l_dist = stats.gamma(a=(1-psi)*alpha, scale=1/beta)
 
     product = 1
     for j in range(len(pos_cases)):
-        # print(j)
-        integral = eps_dist.cdf(pos_cases['end_contact'][j]-u) - eps_dist.cdf(pos_cases['start_contact'][j]-u)
-        product *= integral
+        start_value = eps_dist.cdf(pos_cases['start_contact'][j]-u)
+        end_value = eps_dist.cdf(pos_cases['end_contact'][j]-u)
+        prob_of_data = end_value - start_value
+        product *= prob_of_data
 
-        # print(integral)
-        # t_vals = np.linspace(pos_cases['start_contact'][j], pos_cases['end_contact'][j], 10)
-        # f_vals = eps_dist.pdf(t_vals-u)
-        # plt.scatter(t_vals, f_vals)
-        # plt.show()
+    integrand = l_dist.pdf(u)*product
 
-    return l_dist.pdf(u)*product
+    return integrand
 
-def calc_likelihood(df, alpha, beta, psi):
+
+def calc_likelihood_pos_cases(df, alpha, beta, psi):
+    '''
+    Calculates the the likelihood function for psi, using only positive \
+    cases. This is equal to:
+
+    product_{i=1}^N integral_0^infinity (f_l(u; psi) product_{j=1}^{chi_i} \
+    integral_{start_ij}^{end_ij} f_epsilon(t-u; psi) dt) du
+
+    where N is the number of index cases, f_l is the pdf for the lag \
+    distribution, f_epsilon is the pdf for the infectiousness distribution, \
+    chi_i is the number of new infections caused by the ith index case, \
+    start_ij is the start time of the contact between index case i and new \
+    infection j, and end_ij is the end time of that contact.
+
+    Parameters
+    ----------
+
+    df : Numpy data frame
+        A data frame containing the simulated contacts and infections for N \
+        index cases. Must include the columns "index_case_id", \
+        "start_contact", and "end_contact".
+
+    alpha : float
+        The shape parameter of the overall population generation interval \
+        distribution (which is assumed to be gamma distributed). Must be \
+        positive.
+
+    beta : float
+        The rate parameter of the overall population generation interval \
+        distribution. Note that beta is equal to 1/scale in the scale \
+        parameterization of the gamma distribution. Must be positive.
+
+    psi : float
+        The burstiness parameter to evaluate the likelihood for. Must be in \
+        the interval (0,1).
+
+    Returns
+    -------
+    likelihood : float
+        The likelihood of psi, given only data about the positive contacts of \
+        N index cases.
+    '''
 
     pos_cases = df[df['is_inf']].reset_index(drop=True)
-    #print(pos_cases)
 
     likelihood = 1
 
     for i in range(len(set(pos_cases['index_case_id']))):
-        pos_cases_one_index = pos_cases[pos_cases['index_case_id']==i].reset_index(drop=True)
+        cases_1_ind = pos_cases[pos_cases['index_case_id'] == i]
+        cases_1_ind = cases_1_ind.reset_index(drop=True)
         # TODO: what if there are no positive cases for an index case?
-        likelihood *= integrate.quad(likelihood_integrand, 0, np.inf, args=(pos_cases_one_index, alpha, beta, psi))[0]
+        integral_value = integrate.quad(likelihood_integrand_pos_cases,
+                                        0,
+                                        np.inf,
+                                        args=(cases_1_ind, alpha, beta, psi))
+        likelihood *= integral_value[0]
 
     return likelihood
 
+
 def main():
     rng = np.random.default_rng(4497174349061141)
-    # rng = np.random.default_rng(4497174349061141+904) with psi = 0.6 is weird...
+    # rng = np.random.default_rng(4497174349061141+904) with
+    # psi = 0.6 is weird...
 
     N = 5
     d = 4
@@ -53,20 +140,16 @@ def main():
     b = 2
 
     cases = ip.sim_N_index_cases(N, d, lam, alpha, beta, psi, b, rng=rng)
-    pos_cases = cases[cases['is_inf']].reset_index(drop=True)
-
-    print(pos_cases)
 
     test_psi = np.linspace(0.01, 0.99, 20)
-    print(test_psi)
-
-    # likelihood_integrand(1, pos_cases, alpha, beta, test_psi)
 
     likelihoods = []
     for i in range(len(test_psi)):
-        likelihoods.append(calc_likelihood(cases, alpha, beta, test_psi[i]))
+        likelihoods.append(calc_likelihood_pos_cases(cases,
+                                                     alpha,
+                                                     beta,
+                                                     test_psi[i]))
 
-    print(likelihoods)
     plt.scatter(test_psi, likelihoods)
     plt.show()
 
