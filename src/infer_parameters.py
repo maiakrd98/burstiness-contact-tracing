@@ -1,6 +1,8 @@
+import sys
 from scipy import integrate
 from scipy import stats
 import numpy as np
+import pandas as pd
 import contact_process as cp
 import infection_process as ip
 import matplotlib.pyplot as plt
@@ -50,6 +52,28 @@ def likelihood_integrand_pos_cases(u, pos_cases, alpha, beta, psi):
         The integrand of the likelihood function for psi, using only positive \
         cases.
     '''
+
+    if isinstance(u, bool) or not isinstance(u, (int, float)):
+        sys.exit("Invalid input: u must be a float.")
+    if not isinstance(pos_cases, pd.DataFrame):
+        sys.exit("Invalid input: pos_cases must be a data frame.")
+    if "start_contact" not in pos_cases.columns.values.tolist():
+        sys.exit("Invalid input: pos_cases must contain column \
+                 'start_contact'")
+    if "end_contact" not in pos_cases.columns.values.tolist():
+        sys.exit("Invalid input: pos_cases must contain column 'end_contact'")
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+        sys.exit("Invalid input: alpha must be a positive number.")
+    if not np.isfinite(alpha) or alpha <= 0:
+        sys.exit("Invalid input: alpha must be a positive number.")
+    if isinstance(beta, bool) or not isinstance(beta, (int, float)):
+        sys.exit("Invalid input: beta must be a positive number.")
+    if not np.isfinite(beta) or beta <= 0:
+        sys.exit("Invalid input: beta must be a positive number.")
+    if isinstance(psi, bool) or not isinstance(psi, (int, float)):
+        sys.exit("Invalid input: psi must be a number in the interval (0,1).")
+    if psi < 0 or psi > 1:
+        sys.exit("Invalid input: psi must be a number in the interval (0,1).")
 
     eps_dist = stats.gamma(a=psi*alpha, scale=1/beta)
     l_dist = stats.gamma(a=(1-psi)*alpha, scale=1/beta)
@@ -108,6 +132,27 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi):
         The likelihood of psi, given only data about the positive contacts of \
         N index cases.
     '''
+
+    if not isinstance(df, pd.DataFrame):
+        sys.exit("Invalid input: df must be a data frame.")
+    if "index_case_id" not in df.columns.values.tolist():
+        sys.exit("Invalid input: df must contain column 'index_case_id'")
+    if "start_contact" not in df.columns.values.tolist():
+        sys.exit("Invalid input: df must contain column 'start_contact'")
+    if "end_contact" not in df.columns.values.tolist():
+        sys.exit("Invalid input: df must contain column 'end_contact'")
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+        sys.exit("Invalid input: alpha must be a positive number.")
+    if not np.isfinite(alpha) or alpha <= 0:
+        sys.exit("Invalid input: alpha must be a positive number.")
+    if isinstance(beta, bool) or not isinstance(beta, (int, float)):
+        sys.exit("Invalid input: beta must be a positive number.")
+    if not np.isfinite(beta) or beta <= 0:
+        sys.exit("Invalid input: beta must be a positive number.")
+    if isinstance(psi, bool) or not isinstance(psi, (int, float)):
+        sys.exit("Invalid input: psi must be a number in the interval (0,1).")
+    if psi < 0 or psi > 1:
+        sys.exit("Invalid input: psi must be a number in the interval (0,1).")
 
     pos_cases = df[df['is_inf']].reset_index(drop=True)
 
