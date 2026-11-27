@@ -58,8 +58,8 @@ def likelihood_integrand_pos_cases(u, pos_cases, alpha, beta, psi):
     if not isinstance(pos_cases, pd.DataFrame):
         sys.exit("Invalid input: pos_cases must be a data frame.")
     if "start_contact" not in pos_cases.columns.values.tolist():
-        sys.exit("Invalid input: pos_cases must contain column \
-                 'start_contact'")
+        sys.exit("Invalid input: pos_cases must contain column "
+                 "'start_contact'")
     if "end_contact" not in pos_cases.columns.values.tolist():
         sys.exit("Invalid input: pos_cases must contain column 'end_contact'")
     if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
@@ -72,7 +72,7 @@ def likelihood_integrand_pos_cases(u, pos_cases, alpha, beta, psi):
         sys.exit("Invalid input: beta must be a positive number.")
     if isinstance(psi, bool) or not isinstance(psi, (int, float)):
         sys.exit("Invalid input: psi must be a number in the interval (0,1).")
-    if psi < 0 or psi > 1:
+    if psi <= 0 or psi >= 1:
         sys.exit("Invalid input: psi must be a number in the interval (0,1).")
 
     eps_dist = stats.gamma(a=psi*alpha, scale=1/beta)
@@ -151,7 +151,7 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi):
         sys.exit("Invalid input: beta must be a positive number.")
     if isinstance(psi, bool) or not isinstance(psi, (int, float)):
         sys.exit("Invalid input: psi must be a number in the interval (0,1).")
-    if psi < 0 or psi > 1:
+    if psi <= 0 or psi >= 1:
         sys.exit("Invalid input: psi must be a number in the interval (0,1).")
 
     pos_cases = df[df['is_inf']].reset_index(drop=True)
