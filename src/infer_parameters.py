@@ -30,7 +30,8 @@ def likelihood_integrand_pos_cases(u, pos_cases, alpha, beta, psi):
     pos_cases : Numpy data frame
         A data frame containing only the positive cases for index case i, \
         including the start and end times of their contacts. Must include the \
-        columns "start_contact" and "end_contact".
+        columns "start_contact" and "end_contact", which must contain floats \
+        or ints.
 
     alpha : float
         The shape parameter of the overall population generation interval \
@@ -62,6 +63,14 @@ def likelihood_integrand_pos_cases(u, pos_cases, alpha, beta, psi):
                  "'start_contact'")
     if "end_contact" not in pos_cases.columns.values.tolist():
         sys.exit("Invalid input: pos_cases must contain column 'end_contact'")
+    start_col_type = pos_cases['start_contact'].dtype
+    if start_col_type != float and start_col_type != int:
+        sys.exit("Invalid input: 'start_contact' column must contain floats "
+                 "or ints")
+    end_col_type = pos_cases['end_contact'].dtype
+    if end_col_type != float and end_col_type != int:
+        sys.exit("Invalid input: 'end_contact' column must contain floats or "
+                 "ints")
     if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
         sys.exit("Invalid input: alpha must be a positive number.")
     if not np.isfinite(alpha) or alpha <= 0:
@@ -110,7 +119,10 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi):
     df : Numpy data frame
         A data frame containing the simulated contacts and infections for N \
         index cases. Must include the columns "index_case_id", \
-        "start_contact", and "end_contact".
+        "start_contact", "end_contact", and "is_inf". The columns \
+        "start_contact" and "end_contact" must contain floats or ints. The \
+        column "is_inf" must contain booleans indicating whether the contact \
+        was infected or not.
 
     alpha : float
         The shape parameter of the overall population generation interval \
@@ -141,6 +153,16 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi):
         sys.exit("Invalid input: df must contain column 'start_contact'")
     if "end_contact" not in df.columns.values.tolist():
         sys.exit("Invalid input: df must contain column 'end_contact'")
+    if "is_inf" not in df.columns.values.tolist():
+        sys.exit("Invalid input: df must contain column 'is_inf'")
+    if df['is_inf'].dtype != bool:
+        sys.exit("Invalid input: 'is_inf' column must contain booleans")
+    if df['start_contact'].dtype != float and df['start_contact'].dtype != int:
+        sys.exit("Invalid input: 'start_contact' column must contain floats "
+                 "or ints")
+    if df['end_contact'].dtype != float and df['start_contact'].dtype != int:
+        sys.exit("Invalid input: 'end_contact' column must contain floats or "
+                 "ints")
     if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
         sys.exit("Invalid input: alpha must be a positive number.")
     if not np.isfinite(alpha) or alpha <= 0:
@@ -161,7 +183,7 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi):
     for i in range(len(set(pos_cases['index_case_id']))):
         cases_1_ind = pos_cases[pos_cases['index_case_id'] == i]
         cases_1_ind = cases_1_ind.reset_index(drop=True)
-        # TODO: what if there are no positive cases for an index case?
+        # TODO: what if there are no positive cases for an index case? or none at all?
         integral_value = integrate.quad(likelihood_integrand_pos_cases,
                                         0,
                                         np.inf,
