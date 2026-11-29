@@ -326,8 +326,32 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
                                  "interval (0,1).",
                                  str(cm.exception))
 
-# TODO: fix test
-# TODO: add b validation tests
+    def test_bad_b(self):
+        pos_cases_list = [[0, 0, 1.3],
+                          [0, 2.1, 3.3],
+                          [0, 1.2, 1.3],
+                          [0, 3.2, 4.2]]
+        pos_cases = pd.DataFrame(pos_cases_list,
+                                 columns=["index_case_id",
+                                          "start_contact",
+                                          "end_contact"])
+        u = 1
+        alpha = 2
+        beta = 3
+        psi = 0.5
+        for bad_b in [[1, 2, 3], False, "hi", -0.5, 0]:
+            with self.subTest(b=bad_b):
+                with self.assertRaises(SystemExit) as cm:
+                    ip.likelihood_integrand_pos_cases(u,
+                                                      pos_cases,
+                                                      alpha,
+                                                      beta,
+                                                      psi,
+                                                      bad_b)
+                self.assertEqual("Invalid input: b must be a positive "
+                                 "number.",
+                                 str(cm.exception))
+
 
 class TestCalcLikelihoodPosCases(unittest.TestCase):
 
@@ -798,6 +822,34 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
                                                  b)
                 self.assertEqual("Invalid input: psi must be a number in the "
                                  "interval (0,1).",
+                                 str(cm.exception))
+
+    def test_bad_b(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [0, 1.2, 1.3, True],
+                      [0, 3.2, 4.2, True],
+                      [1, 3.1, 5.2, True],
+                      [1, 3.2, 3.9, False],
+                      [1, 4.1, 5.7, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+        alpha = 2
+        beta = 3
+        psi = 0.5
+        for bad_b in [[1, 2, 3], False, "hi", -0.5, 0]:
+            with self.subTest(b=bad_b):
+                with self.assertRaises(SystemExit) as cm:
+                    ip.calc_likelihood_pos_cases(df,
+                                                 alpha,
+                                                 beta,
+                                                 psi,
+                                                 bad_b)
+                self.assertEqual("Invalid input: b must be a positive "
+                                 "number.",
                                  str(cm.exception))
 
 
