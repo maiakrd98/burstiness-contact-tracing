@@ -8,19 +8,19 @@ import infection_process as ip
 import matplotlib.pyplot as plt
 
 
-def likelihood_integrand_pos_cases(u, pos_cases, alpha, beta, psi):
+def likelihood_integrand_pos_cases(u, pos_cases, alpha, beta, psi, b):
     '''
     Calculates the integrand of the likelihood function for psi, using only \
     positive cases. This is equal to:
 
-    f_l(u; psi) product_{j=1}^{chi_i} integral_{start_ij}^{end_ij} \
-    f_epsilon(t-u; psi) dt
+    f_l(u; psi) product_{j=1}^{chi_i} (1-exp(-b*integral_{start_ij}^{end_ij} \
+    f_epsilon(t-u; psi) dt))
 
     where f_l is the pdf for the lag distribution, f_epsilon is the pdf for \
-    the infectiousness distribution, chi_i is the number of new infections \
-    caused by the ith index case, start_ij is the start time of the contact \
-    between index case i and new infection j, and end_ij is the end time of \
-    that contact.
+    the infectiousness distribution, b is the infectiousness tuning \
+    parameter, chi_i is the number of new infections caused by the ith index \
+    case, start_ij is the start time of the contact between index case i and \
+    new infection j, and end_ij is the end time of that contact.
 
     Parameters
     ----------
@@ -46,6 +46,10 @@ def likelihood_integrand_pos_cases(u, pos_cases, alpha, beta, psi):
     psi : float
         The burstiness parameter to evaluate the likelihood integrand for. \
         Must be in the interval (0,1).
+
+    b : float
+        The infectiousness tuning parameter, which can be adjusted to achieve \
+        the desired reproduction number. Must be positive.
 
     Returns
     -------
@@ -83,6 +87,10 @@ def likelihood_integrand_pos_cases(u, pos_cases, alpha, beta, psi):
         sys.exit("Invalid input: psi must be a number in the interval (0,1).")
     if psi <= 0 or psi >= 1:
         sys.exit("Invalid input: psi must be a number in the interval (0,1).")
+    if isinstance(b, bool) or not isinstance(b, (int, float)):
+        sys.exit("Invalid input: b must be a positive number.")
+    if not np.isfinite(b) or b <= 0:
+        sys.exit("Invalid input: b must be a positive number.")
 
     eps_dist = stats.gamma(a=psi*alpha, scale=1/beta)
     l_dist = stats.gamma(a=(1-psi)*alpha, scale=1/beta)
@@ -91,7 +99,8 @@ def likelihood_integrand_pos_cases(u, pos_cases, alpha, beta, psi):
     for j in range(len(pos_cases)):
         start_value = eps_dist.cdf(pos_cases['start_contact'][j]-u)
         end_value = eps_dist.cdf(pos_cases['end_contact'][j]-u)
-        prob_of_data = end_value - start_value
+        force = end_value - start_value
+        prob_of_data = 1-np.exp(-b*force)
         product *= prob_of_data
 
     integrand = l_dist.pdf(u)*product
@@ -99,19 +108,20 @@ def likelihood_integrand_pos_cases(u, pos_cases, alpha, beta, psi):
     return integrand
 
 
-def calc_likelihood_pos_cases(df, alpha, beta, psi):
+def calc_likelihood_pos_cases(df, alpha, beta, psi, b):
     '''
     Calculates the the likelihood function for psi, using only positive \
     cases. This is equal to:
 
-    product_{i=1}^N integral_0^infinity (f_l(u; psi) product_{j=1}^{chi_i} \
-    integral_{start_ij}^{end_ij} f_epsilon(t-u; psi) dt) du
+    product_{i=1}^N integral_0^infinity [f_l(u; psi) product_{j=1}^{chi_i} \
+    (1-exp(-b*integral_{start_ij}^{end_ij} f_epsilon(t-u; psi) dt))] du
 
     where N is the number of index cases, f_l is the pdf for the lag \
     distribution, f_epsilon is the pdf for the infectiousness distribution, \
-    chi_i is the number of new infections caused by the ith index case, \
-    start_ij is the start time of the contact between index case i and new \
-    infection j, and end_ij is the end time of that contact.
+    b is the infectiousness tuning parameter, chi_i is the number of new \
+    infections caused by the ith index case, start_ij is the start time of \
+    the contact between index case i and new infection j, and end_ij is the \
+    end time of that contact.
 
     Parameters
     ----------
@@ -138,6 +148,10 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi):
     psi : float
         The burstiness parameter to evaluate the likelihood for. Must be in \
         the interval (0,1).
+
+    b : float
+        The infectiousness tuning parameter, which can be adjusted to achieve \
+        the desired reproduction number. Must be positive.
 
     Returns
     -------
@@ -176,6 +190,10 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi):
         sys.exit("Invalid input: psi must be a number in the interval (0,1).")
     if psi <= 0 or psi >= 1:
         sys.exit("Invalid input: psi must be a number in the interval (0,1).")
+    if isinstance(b, bool) or not isinstance(b, (int, float)):
+        sys.exit("Invalid input: b must be a positive number.")
+    if not np.isfinite(b) or b <= 0:
+        sys.exit("Invalid input: b must be a positive number.")
 
     pos_cases = df[df['is_inf']].reset_index(drop=True)
     if (len(pos_cases) == 0):
@@ -185,12 +203,12 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi):
     likelihood = 1
 
     for i in range(len(set(pos_cases['index_case_id']))):
-        cases_1_ind = pos_cases[pos_cases['index_case_id'] == i]
-        cases_1_ind = cases_1_ind.reset_index(drop=True)
+        cases_ind = pos_cases[pos_cases['index_case_id'] == i]
+        cases_ind = cases_ind.reset_index(drop=True)
         integral_value = integrate.quad(likelihood_integrand_pos_cases,
                                         0,
                                         np.inf,
-                                        args=(cases_1_ind, alpha, beta, psi))
+                                        args=(cases_ind, alpha, beta, psi, b))
         likelihood *= integral_value[0]
 
     return likelihood
@@ -218,7 +236,8 @@ def main():
         likelihoods.append(calc_likelihood_pos_cases(cases,
                                                      alpha,
                                                      beta,
-                                                     test_psi[i]))
+                                                     test_psi[i],
+                                                     b))
 
     plt.scatter(test_psi, likelihoods)
     plt.show()
