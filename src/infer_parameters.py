@@ -214,7 +214,58 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi, b):
     return likelihood
 
 
-def likelihood_integrand_all_cases(u, cases, alpha, beta, psi, b):
+def likelihood_integrand_all(u, cases, alpha, beta, psi, b):
+    '''
+    Calculates the integrand of the likelihood function for psi, using all \
+    contacts (both positive and negative). This is equal to:
+
+    f_l(u; psi) product_{j=1}^{chi^p_i} \
+    (1-exp(-b*integral_{start_ij}^{end_ij} f_epsilon(t-u; psi) dt)) \
+    product_{j=1}^{chi^n_i} \
+    (exp(-b*integral_{start_ij}^{end_ij} f_epsilon(t-u; psi) dt))
+
+    where f_l is the pdf for the lag distribution, f_epsilon is the pdf for \
+    the infectiousness distribution, b is the infectiousness tuning \
+    parameter, chi^p_i is the number of new infections caused by the ith \
+    index case, chi^n_i is the number of negative contacts that the ith index \
+    case has, start_ij is the start time of the contact between index case i \
+    and contact j, and end_ij is the end time of that contact.
+
+    Parameters
+    ----------
+    u : float
+        The integration variable.
+
+    cases : Numpy data frame
+        A data frame containing all contacts for index case i, \
+        including the start and end times of their contacts and whether or \
+        not they were infected. Must include the columns "start_contact" and \
+        "end_contact", which must contain floats or ints, as well as the \
+        column "is_inf", which must contain booleans.
+
+    alpha : float
+        The shape parameter of the overall population generation interval \
+        distribution (which is assumed to be gamma distributed). Must be \
+        positive.
+
+    beta : float
+        The rate parameter of the overall population generation interval \
+        distribution. Note that beta is equal to 1/scale in the scale \
+        parameterization of the gamma distribution. Must be positive.
+
+    psi : float
+        The burstiness parameter to evaluate the likelihood integrand for. \
+        Must be in the interval (0,1).
+
+    b : float
+        The infectiousness tuning parameter, which can be adjusted to achieve \
+        the desired reproduction number. Must be positive.
+
+    Returns
+    -------
+    integrand : float
+        The integrand of the likelihood function for psi, using all contacts.
+    '''
 
     if isinstance(u, bool) or not isinstance(u, (int, float)):
         sys.exit("Invalid input: u must be a float.")
@@ -268,9 +319,9 @@ def likelihood_integrand_all_cases(u, cases, alpha, beta, psi, b):
         prob_of_data = 1-np.exp(-b*force)
         product *= prob_of_data
 
-    for k in range(len(neg_cases)):
-        start_value = eps_dist.cdf(neg_cases['start_contact'][k]-u)
-        end_value = eps_dist.cdf(neg_cases['end_contact'][k]-u)
+    for j in range(len(neg_cases)):
+        start_value = eps_dist.cdf(neg_cases['start_contact'][j]-u)
+        end_value = eps_dist.cdf(neg_cases['end_contact'][j]-u)
         force = end_value - start_value
         prob_of_data = np.exp(-b*force)
         product *= prob_of_data
@@ -297,7 +348,7 @@ def main():
 
     test_psi = np.linspace(0.01, 0.99, 20)
 
-    print(likelihood_integrand_all_cases(0.0001, cases, alpha, beta, psi, b))
+    print(likelihood_integrand_all(0.0001, cases, alpha, beta, psi, b))
 
     # likelihoods = []
     # for i in range(len(test_psi)):
