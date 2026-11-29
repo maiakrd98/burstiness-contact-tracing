@@ -144,8 +144,6 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
                                  str(cm.exception))
 
     def test_bad_pos_cases(self):
-        # TODO: add tests for wrong types
-        # TODO: make subtests?
         pos_cases_list = [[0, 0, 1.3],
                           [0, 2.1, 3.3],
                           [0, 1.2, 1.3],
@@ -305,6 +303,231 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
 
 
 class TestCalcLikelihoodPosCases(unittest.TestCase):
+
+    def test_equal_when_diff_false_cases(self):
+        rng = np.random.default_rng(0)
+        cases_list_1 = [[0, 0, 1.3, True],
+                        [0, 2.1, 3.3, False],
+                        [0, 1.2, 1.3, True],
+                        [0, 3.2, 4.2, True],
+                        [1, 3.1, 5.2, True],
+                        [1, 3.2, 3.9, False],
+                        [1, 4.1, 5.7, True]]
+        cases_list_2 = [[0, 0, 1.3, True],
+                        [0, 2.5, 3.9, False],
+                        [0, 1.2, 1.3, True],
+                        [0, 3.2, 4.2, True],
+                        [1, 3.1, 5.2, True],
+                        [1, 1.1, 40, False],
+                        [1, 4.1, 5.7, True]]
+        df_1 = pd.DataFrame(cases_list_1,
+                            columns=["index_case_id",
+                                     "start_contact",
+                                     "end_contact",
+                                     "is_inf"])
+        df_2 = pd.DataFrame(cases_list_2,
+                            columns=["index_case_id",
+                                     "start_contact",
+                                     "end_contact",
+                                     "is_inf"])
+
+        for _ in range(10):
+            alpha = rng.uniform(1, 5)
+            beta = rng.uniform(1, 5)
+            psi = rng.uniform(0.01, 0.99)
+
+            likelihood_1 = ip.calc_likelihood_pos_cases(df_1,
+                                                        alpha,
+                                                        beta,
+                                                        psi)
+            likelihood_2 = ip.calc_likelihood_pos_cases(df_2,
+                                                        alpha,
+                                                        beta,
+                                                        psi)
+            self.assertAlmostEqual(likelihood_1, likelihood_2)
+
+    def test_no_pos_cases_one_index(self):
+        rng = np.random.default_rng(0)
+        cases_list_no_pos_cases = [[0, 1.2, 1.3, False],
+                                   [0, 3.2, 4.2, False],
+                                   [1, 3.1, 5.2, True],
+                                   [1, 3.2, 3.9, False],
+                                   [1, 4.1, 5.7, True]]
+        df_no_pos_cases = pd.DataFrame(cases_list_no_pos_cases,
+                                       columns=["index_case_id",
+                                                "start_contact",
+                                                "end_contact",
+                                                "is_inf"])
+        cases_list = [[1, 3.1, 5.2, True],
+                      [1, 3.2, 3.9, False],
+                      [1, 4.1, 5.7, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+
+        for _ in range(10):
+            alpha = rng.uniform(1, 5)
+            beta = rng.uniform(1, 5)
+            psi = rng.uniform(0.01, 0.99)
+            likelihood_no_pos = ip.calc_likelihood_pos_cases(df_no_pos_cases,
+                                                             alpha,
+                                                             beta,
+                                                             psi)
+            likelihood = ip.calc_likelihood_pos_cases(df,
+                                                      alpha,
+                                                      beta,
+                                                      psi)
+            self.assertAlmostEqual(likelihood_no_pos, likelihood)
+
+    def test_no_pos_cases(self):
+        cases_list_all_false = [[0, 1.2, 1.3, False],
+                                [0, 3.2, 4.2, False],
+                                [1, 3.1, 5.2, False],
+                                [1, 3.2, 3.9, False],
+                                [1, 4.1, 5.7, False]]
+        df_all_false = pd.DataFrame(cases_list_all_false,
+                                    columns=["index_case_id",
+                                             "start_contact",
+                                             "end_contact",
+                                             "is_inf"])
+        alpha = 2
+        beta = 3
+        psi = 0.5
+
+        with self.assertRaises(SystemExit) as cm:
+            ip.calc_likelihood_pos_cases(df_all_false,
+                                         alpha,
+                                         beta,
+                                         psi)
+        self.assertEqual("Cannot perform likelihood calculation because df "
+                         "contains no positive cases.",
+                         str(cm.exception))
+
+    def test_correct_for_known_case(self):
+        cases_list = [[0, 0, 1.3, False],
+                      [0, 1.2, 1.3, False],
+                      [0, 3.2, 4.2, True],
+                      [1, 3.1, 5.2, True],
+                      [1, 3.2, 3.9, False],
+                      [1, 4.1, 5.7, False]]
+
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+
+        alpha = 4
+        beta = 2
+        psi = 0.7
+
+        likelihood = ip.calc_likelihood_pos_cases(df,
+                                                  alpha,
+                                                  beta,
+                                                  psi)
+
+        self.assertAlmostEqual(likelihood, 0.0109649846286)
+
+    def test_multiplication_correct(self):
+        rng = np.random.default_rng(0)
+        cases_list = [[0, 0, 1.2, True],
+                      [0, 1, 3.2, False],
+                      [0, 3, 5.4, True],
+                      [1, 0, 1.2, True],
+                      [1, 2, 3.1, False],
+                      [1, 3, 5.4, True],
+                      [2, 0, 1.2, True],
+                      [2, 0, 3.2, False],
+                      [2, 3, 5.4, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+
+        for _ in range(10):
+            alpha = rng.uniform(1, 5)
+            beta = rng.uniform(1, 5)
+            psi = rng.uniform(0.01, 0.99)
+
+            one_case = ip.calc_likelihood_pos_cases(df.iloc[0:3],
+                                                    alpha,
+                                                    beta,
+                                                    psi)
+            two_cases = ip.calc_likelihood_pos_cases(df.iloc[0:6],
+                                                     alpha,
+                                                     beta,
+                                                     psi)
+            three_cases = ip.calc_likelihood_pos_cases(df.iloc[0:9],
+                                                       alpha,
+                                                       beta,
+                                                       psi)
+
+            self.assertAlmostEqual(three_cases/two_cases, two_cases/one_case)
+
+    def test_early_cases_larger_concentrated_distribution(self):
+        rng = np.random.default_rng(0)
+        ids = [0, 0, 0, 1, 1, 1, 1, 2, 2, 2]
+        is_inf = [True, False, True, True, True, False, True, True, True, True]
+        alpha_conc = 1
+        beta_conc = 4
+        alpha_wide = 7
+        beta_wide = 0.5
+        psi = 0.4
+
+        for _ in range(5):
+            early_starts = rng.uniform(0, 1, 10)
+            early_ends = early_starts + 1
+            early_contacts = [ids, early_starts, early_ends, is_inf]
+            early_df = pd.DataFrame(list(zip(*(early_contacts))),
+                                    columns=['index_case_id',
+                                             'start_contact',
+                                             'end_contact',
+                                             'is_inf'])
+
+            likelihood_conc = ip.calc_likelihood_pos_cases(early_df,
+                                                           alpha_conc,
+                                                           beta_conc,
+                                                           psi)
+            likelihood_wide = ip.calc_likelihood_pos_cases(early_df,
+                                                           alpha_wide,
+                                                           beta_wide,
+                                                           psi)
+
+            self.assertTrue(likelihood_conc > likelihood_wide)
+
+    def test_late_cases_larger_wide_distribution(self):
+        rng = np.random.default_rng(0)
+        ids = [0, 0, 0, 1, 1, 1, 1, 2, 2, 2]
+        is_inf = [True, False, True, True, True, False, True, True, True, True]
+        alpha_conc = 1
+        beta_conc = 4
+        alpha_wide = 7
+        beta_wide = 0.5
+        psi = 0.4
+
+        for _ in range(5):
+            late_starts = rng.uniform(7, 15, 10)
+            late_ends = late_starts + 5
+            late_contacts = [ids, late_starts, late_ends, is_inf]
+            late_df = pd.DataFrame(list(zip(*(late_contacts))),
+                                   columns=['index_case_id',
+                                            'start_contact',
+                                            'end_contact',
+                                            'is_inf'])
+
+            likelihood_conc = ip.calc_likelihood_pos_cases(late_df,
+                                                           alpha_conc,
+                                                           beta_conc,
+                                                           psi)
+            likelihood_wide = ip.calc_likelihood_pos_cases(late_df,
+                                                           alpha_wide,
+                                                           beta_wide,
+                                                           psi)
+
+            self.assertTrue(likelihood_conc < likelihood_wide)
 
     def test_bad_df(self):
         cases_list = [[0, 0, 1.3, True],

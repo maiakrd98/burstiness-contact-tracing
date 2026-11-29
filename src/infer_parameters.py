@@ -122,7 +122,8 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi):
         "start_contact", "end_contact", and "is_inf". The columns \
         "start_contact" and "end_contact" must contain floats or ints. The \
         column "is_inf" must contain booleans indicating whether the contact \
-        was infected or not.
+        was infected or not. This data frame must contain at least one \
+        positive case.
 
     alpha : float
         The shape parameter of the overall population generation interval \
@@ -177,13 +178,15 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi):
         sys.exit("Invalid input: psi must be a number in the interval (0,1).")
 
     pos_cases = df[df['is_inf']].reset_index(drop=True)
+    if (len(pos_cases) == 0):
+        sys.exit("Cannot perform likelihood calculation because df contains "
+                 "no positive cases.")
 
     likelihood = 1
 
     for i in range(len(set(pos_cases['index_case_id']))):
         cases_1_ind = pos_cases[pos_cases['index_case_id'] == i]
         cases_1_ind = cases_1_ind.reset_index(drop=True)
-        # TODO: what if there are no positive cases for an index case? or none at all?
         integral_value = integrate.quad(likelihood_integrand_pos_cases,
                                         0,
                                         np.inf,
