@@ -213,14 +213,52 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi, b):
 
     return likelihood
 
+
 def likelihood_integrand_all_cases(u, cases, alpha, beta, psi, b):
+
+    if isinstance(u, bool) or not isinstance(u, (int, float)):
+        sys.exit("Invalid input: u must be a float.")
+    if not isinstance(cases, pd.DataFrame):
+        sys.exit("Invalid input: cases must be a data frame.")
+    if "start_contact" not in cases.columns.values.tolist():
+        sys.exit("Invalid input: cases must contain column "
+                 "'start_contact'")
+    if "end_contact" not in cases.columns.values.tolist():
+        sys.exit("Invalid input: cases must contain column 'end_contact'")
+    if "is_inf" not in cases.columns.values.tolist():
+        sys.exit("Invalid input: cases must contain column 'is_inf'")
+    start_col_type = cases['start_contact'].dtype
+    if start_col_type != float and start_col_type != int:
+        sys.exit("Invalid input: 'start_contact' column must contain floats "
+                 "or ints")
+    end_col_type = cases['end_contact'].dtype
+    if end_col_type != float and end_col_type != int:
+        sys.exit("Invalid input: 'end_contact' column must contain floats or "
+                 "ints")
+    if cases['is_inf'].dtype != bool:
+        sys.exit("Invalid input: 'is_inf' column must contain booleans")
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+        sys.exit("Invalid input: alpha must be a positive number.")
+    if not np.isfinite(alpha) or alpha <= 0:
+        sys.exit("Invalid input: alpha must be a positive number.")
+    if isinstance(beta, bool) or not isinstance(beta, (int, float)):
+        sys.exit("Invalid input: beta must be a positive number.")
+    if not np.isfinite(beta) or beta <= 0:
+        sys.exit("Invalid input: beta must be a positive number.")
+    if isinstance(psi, bool) or not isinstance(psi, (int, float)):
+        sys.exit("Invalid input: psi must be a number in the interval (0,1).")
+    if psi <= 0 or psi >= 1:
+        sys.exit("Invalid input: psi must be a number in the interval (0,1).")
+    if isinstance(b, bool) or not isinstance(b, (int, float)):
+        sys.exit("Invalid input: b must be a positive number.")
+    if not np.isfinite(b) or b <= 0:
+        sys.exit("Invalid input: b must be a positive number.")
 
     eps_dist = stats.gamma(a=psi*alpha, scale=1/beta)
     l_dist = stats.gamma(a=(1-psi)*alpha, scale=1/beta)
 
     pos_cases = cases[cases['is_inf']].reset_index(drop=True)
-    neg_cases = cases[cases['is_inf']==False].reset_index(drop=True)
-    print(neg_cases)
+    neg_cases = cases[~cases['is_inf']].reset_index(drop=True)
 
     product = 1
     for j in range(len(pos_cases)):
@@ -241,6 +279,7 @@ def likelihood_integrand_all_cases(u, cases, alpha, beta, psi, b):
 
     return integrand
 
+
 def main():
     rng = np.random.default_rng(4497174349061141)
     # rng = np.random.default_rng(4497174349061141+904) with
@@ -258,18 +297,18 @@ def main():
 
     test_psi = np.linspace(0.01, 0.99, 20)
 
-    likelihood_integrand_all_cases(1, cases, alpha, beta, psi, b)
+    print(likelihood_integrand_all_cases(0.0001, cases, alpha, beta, psi, b))
 
-    #likelihoods = []
-    #for i in range(len(test_psi)):
-    #    likelihoods.append(calc_likelihood_pos_cases(cases,
-    #                                                 alpha,
-    #                                                 beta,
-    #                                                 test_psi[i],
-    #                                                 b))
+    # likelihoods = []
+    # for i in range(len(test_psi)):
+    #     likelihoods.append(calc_likelihood_pos_cases(cases,
+    #                                                  alpha,
+    #                                                  beta,
+    #                                                  test_psi[i],
+    #                                                  b))
 
-    #plt.scatter(test_psi, likelihoods)
-    #plt.show()
+    # plt.scatter(test_psi, likelihoods)
+    # plt.show()
 
 
 if __name__ == "__main__":
