@@ -19,14 +19,16 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
         alpha = 2
         beta = 3
         psi = 0.5
+        b = 2
 
         integrand = ip.likelihood_integrand_pos_cases(u,
                                                       pos_cases,
                                                       alpha,
                                                       beta,
-                                                      psi)
+                                                      psi,
+                                                      b)
 
-        self.assertAlmostEqual(integrand, 0.141573151798)
+        self.assertAlmostEqual(integrand, 0.109753755678)
 
     def test_multiplication_correct(self):
         rng = np.random.default_rng(0)
@@ -43,22 +45,26 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
             alpha = rng.uniform(1, 5)
             beta = rng.uniform(1, 5)
             psi = rng.uniform(0.01, 0.99)
+            b = rng.uniform(0.5, 3)
 
             one_case = ip.likelihood_integrand_pos_cases(u,
                                                          cases.iloc[0:1],
                                                          alpha,
                                                          beta,
-                                                         psi)
+                                                         psi,
+                                                         b)
             two_cases = ip.likelihood_integrand_pos_cases(u,
                                                           cases.iloc[0:2],
                                                           alpha,
                                                           beta,
-                                                          psi)
+                                                          psi,
+                                                          b)
             three_cases = ip.likelihood_integrand_pos_cases(u,
                                                             cases.iloc[0:3],
                                                             alpha,
                                                             beta,
-                                                            psi)
+                                                            psi,
+                                                            b)
 
             self.assertAlmostEqual(three_cases/two_cases, two_cases/one_case)
 
@@ -82,17 +88,20 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
             alpha = rng.uniform(1, 5)
             beta = rng.uniform(1, 5)
             psi = rng.uniform(0.01, 0.99)
+            b = rng.uniform(0.5, 3)
 
             early_integrand = ip.likelihood_integrand_pos_cases(u,
                                                                 early_df,
                                                                 alpha,
                                                                 beta,
-                                                                psi)
+                                                                psi,
+                                                                b)
             late_integrand = ip.likelihood_integrand_pos_cases(u,
                                                                late_df,
                                                                alpha,
                                                                beta,
-                                                               psi)
+                                                               psi,
+                                                               b)
 
             self.assertTrue(late_integrand <= early_integrand)
 
@@ -111,12 +120,14 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
             alpha = rng.uniform(1, 5)
             beta = rng.uniform(1, 5)
             psi = rng.uniform(0.01, 0.99)
+            b = rng.uniform(0.5, 3)
 
             integrand = ip.likelihood_integrand_pos_cases(u,
                                                           cases,
                                                           alpha,
                                                           beta,
-                                                          psi)
+                                                          psi,
+                                                          b)
 
             self.assertEqual(integrand, 0)
 
@@ -132,6 +143,7 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
         alpha = 2
         beta = 3
         psi = 0.5
+        b = 2
         for bad_u in [[1, 2, 3], False, "hi"]:
             with self.subTest(u=bad_u):
                 with self.assertRaises(SystemExit) as cm:
@@ -139,7 +151,8 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
                                                       pos_cases,
                                                       alpha,
                                                       beta,
-                                                      psi)
+                                                      psi,
+                                                      b)
                 self.assertEqual("Invalid input: u must be a float.",
                                  str(cm.exception))
 
@@ -174,6 +187,7 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
         alpha = 2
         beta = 3
         psi = 0.5
+        b = 2
 
         with self.subTest(pos_cases=[1, 2, 3]):
             with self.assertRaises(SystemExit) as cm:
@@ -181,7 +195,8 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
                                                   [1, 2, 3],
                                                   alpha,
                                                   beta,
-                                                  psi)
+                                                  psi,
+                                                  b)
             self.assertEqual("Invalid input: pos_cases must be a data frame.",
                              str(cm.exception))
 
@@ -191,7 +206,8 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
                                                   pos_cases_no_start,
                                                   alpha,
                                                   beta,
-                                                  psi)
+                                                  psi,
+                                                  b)
             self.assertEqual("Invalid input: pos_cases must contain column "
                              "'start_contact'",
                              str(cm.exception))
@@ -202,7 +218,8 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
                                                   pos_cases_no_end,
                                                   alpha,
                                                   beta,
-                                                  psi)
+                                                  psi,
+                                                  b)
             self.assertEqual("Invalid input: pos_cases must contain column "
                              "'end_contact'",
                              str(cm.exception))
@@ -213,7 +230,8 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
                                                   pos_cases_start_wrong_type,
                                                   alpha,
                                                   beta,
-                                                  psi)
+                                                  psi,
+                                                  b)
             self.assertEqual("Invalid input: 'start_contact' column must "
                              "contain floats or ints",
                              str(cm.exception))
@@ -224,7 +242,8 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
                                                   pos_cases_end_wrong_type,
                                                   alpha,
                                                   beta,
-                                                  psi)
+                                                  psi,
+                                                  b)
             self.assertEqual("Invalid input: 'end_contact' column must "
                              "contain floats or ints",
                              str(cm.exception))
@@ -241,6 +260,7 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
         u = 1
         beta = 3
         psi = 0.5
+        b = 2
         for bad_alpha in [[1, 2, 3], False, "hi", -0.5, 0]:
             with self.subTest(alpha=bad_alpha):
                 with self.assertRaises(SystemExit) as cm:
@@ -248,7 +268,8 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
                                                       pos_cases,
                                                       bad_alpha,
                                                       beta,
-                                                      psi)
+                                                      psi,
+                                                      b)
                 self.assertEqual("Invalid input: alpha must be a positive "
                                  "number.",
                                  str(cm.exception))
@@ -265,6 +286,7 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
         u = 1
         alpha = 2
         psi = 0.5
+        b = 2
         for bad_beta in [[1, 2, 3], False, "hi", -0.5, 0]:
             with self.subTest(beta=bad_beta):
                 with self.assertRaises(SystemExit) as cm:
@@ -272,7 +294,8 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
                                                       pos_cases,
                                                       alpha,
                                                       bad_beta,
-                                                      psi)
+                                                      psi,
+                                                      b)
                 self.assertEqual("Invalid input: beta must be a positive "
                                  "number.",
                                  str(cm.exception))
@@ -289,6 +312,7 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
         u = 1
         alpha = 2
         beta = 3
+        b = 2
         for bad_psi in [[1, 2, 3], False, "hi", -0.5, 0, 1, 4]:
             with self.subTest(psi=bad_psi):
                 with self.assertRaises(SystemExit) as cm:
@@ -296,11 +320,14 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
                                                       pos_cases,
                                                       alpha,
                                                       beta,
-                                                      bad_psi)
+                                                      bad_psi,
+                                                      b)
                 self.assertEqual("Invalid input: psi must be a number in the "
                                  "interval (0,1).",
                                  str(cm.exception))
 
+# TODO: fix test
+# TODO: add b validation tests
 
 class TestCalcLikelihoodPosCases(unittest.TestCase):
 
@@ -335,15 +362,18 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
             alpha = rng.uniform(1, 5)
             beta = rng.uniform(1, 5)
             psi = rng.uniform(0.01, 0.99)
+            b = rng.uniform(0.5, 3)
 
             likelihood_1 = ip.calc_likelihood_pos_cases(df_1,
                                                         alpha,
                                                         beta,
-                                                        psi)
+                                                        psi,
+                                                        b)
             likelihood_2 = ip.calc_likelihood_pos_cases(df_2,
                                                         alpha,
                                                         beta,
-                                                        psi)
+                                                        psi,
+                                                        b)
             self.assertAlmostEqual(likelihood_1, likelihood_2)
 
     def test_no_pos_cases_one_index(self):
@@ -371,14 +401,17 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
             alpha = rng.uniform(1, 5)
             beta = rng.uniform(1, 5)
             psi = rng.uniform(0.01, 0.99)
+            b = rng.uniform(0.5, 3)
             likelihood_no_pos = ip.calc_likelihood_pos_cases(df_no_pos_cases,
                                                              alpha,
                                                              beta,
-                                                             psi)
+                                                             psi,
+                                                             b)
             likelihood = ip.calc_likelihood_pos_cases(df,
                                                       alpha,
                                                       beta,
-                                                      psi)
+                                                      psi,
+                                                      b)
             self.assertAlmostEqual(likelihood_no_pos, likelihood)
 
     def test_no_pos_cases(self):
@@ -395,12 +428,14 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
         alpha = 2
         beta = 3
         psi = 0.5
+        b = 2
 
         with self.assertRaises(SystemExit) as cm:
             ip.calc_likelihood_pos_cases(df_all_false,
                                          alpha,
                                          beta,
-                                         psi)
+                                         psi,
+                                         b)
         self.assertEqual("Cannot perform likelihood calculation because df "
                          "contains no positive cases.",
                          str(cm.exception))
@@ -422,13 +457,15 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
         alpha = 4
         beta = 2
         psi = 0.7
+        b = 2
 
         likelihood = ip.calc_likelihood_pos_cases(df,
                                                   alpha,
                                                   beta,
-                                                  psi)
+                                                  psi,
+                                                  b)
 
-        self.assertAlmostEqual(likelihood, 0.0109649846286)
+        self.assertAlmostEqual(likelihood, 0.0302641614214)
 
     def test_multiplication_correct(self):
         rng = np.random.default_rng(0)
@@ -451,19 +488,23 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
             alpha = rng.uniform(1, 5)
             beta = rng.uniform(1, 5)
             psi = rng.uniform(0.01, 0.99)
+            b = rng.uniform(0.5, 3)
 
             one_case = ip.calc_likelihood_pos_cases(df.iloc[0:3],
                                                     alpha,
                                                     beta,
-                                                    psi)
+                                                    psi,
+                                                    b)
             two_cases = ip.calc_likelihood_pos_cases(df.iloc[0:6],
                                                      alpha,
                                                      beta,
-                                                     psi)
+                                                     psi,
+                                                     b)
             three_cases = ip.calc_likelihood_pos_cases(df.iloc[0:9],
                                                        alpha,
                                                        beta,
-                                                       psi)
+                                                       psi,
+                                                       b)
 
             self.assertAlmostEqual(three_cases/two_cases, two_cases/one_case)
 
@@ -476,6 +517,7 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
         alpha_wide = 7
         beta_wide = 0.5
         psi = 0.4
+        b = 2
 
         for _ in range(5):
             early_starts = rng.uniform(0, 1, 10)
@@ -490,11 +532,13 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
             likelihood_conc = ip.calc_likelihood_pos_cases(early_df,
                                                            alpha_conc,
                                                            beta_conc,
-                                                           psi)
+                                                           psi,
+                                                           b)
             likelihood_wide = ip.calc_likelihood_pos_cases(early_df,
                                                            alpha_wide,
                                                            beta_wide,
-                                                           psi)
+                                                           psi,
+                                                           b)
 
             self.assertTrue(likelihood_conc > likelihood_wide)
 
@@ -507,6 +551,7 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
         alpha_wide = 7
         beta_wide = 0.5
         psi = 0.4
+        b = 2
 
         for _ in range(5):
             late_starts = rng.uniform(7, 15, 10)
@@ -521,11 +566,13 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
             likelihood_conc = ip.calc_likelihood_pos_cases(late_df,
                                                            alpha_conc,
                                                            beta_conc,
-                                                           psi)
+                                                           psi,
+                                                           b)
             likelihood_wide = ip.calc_likelihood_pos_cases(late_df,
                                                            alpha_wide,
                                                            beta_wide,
-                                                           psi)
+                                                           psi,
+                                                           b)
 
             self.assertTrue(likelihood_conc < likelihood_wide)
 
@@ -581,13 +628,15 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
         alpha = 2
         beta = 3
         psi = 0.5
+        b = 2
 
         with self.subTest(df=[1, 2, 3]):
             with self.assertRaises(SystemExit) as cm:
                 ip.calc_likelihood_pos_cases([1, 2, 3],
                                              alpha,
                                              beta,
-                                             psi)
+                                             psi,
+                                             b)
             self.assertEqual("Invalid input: df must be a data frame.",
                              str(cm.exception))
 
@@ -596,7 +645,8 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
                 ip.calc_likelihood_pos_cases(df_no_id,
                                              alpha,
                                              beta,
-                                             psi)
+                                             psi,
+                                             b)
             self.assertEqual("Invalid input: df must contain column "
                              "'index_case_id'",
                              str(cm.exception))
@@ -606,7 +656,8 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
                 ip.calc_likelihood_pos_cases(df_no_start,
                                              alpha,
                                              beta,
-                                             psi)
+                                             psi,
+                                             b)
             self.assertEqual("Invalid input: df must contain column "
                              "'start_contact'",
                              str(cm.exception))
@@ -616,7 +667,8 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
                 ip.calc_likelihood_pos_cases(df_no_end,
                                              alpha,
                                              beta,
-                                             psi)
+                                             psi,
+                                             b)
             self.assertEqual("Invalid input: df must contain column "
                              "'end_contact'",
                              str(cm.exception))
@@ -626,7 +678,8 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
                 ip.calc_likelihood_pos_cases(df_no_inf,
                                              alpha,
                                              beta,
-                                             psi)
+                                             psi,
+                                             b)
             self.assertEqual("Invalid input: df must contain column 'is_inf'",
                              str(cm.exception))
 
@@ -635,7 +688,8 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
                 ip.calc_likelihood_pos_cases(df_inf_wrong_type,
                                              alpha,
                                              beta,
-                                             psi)
+                                             psi,
+                                             b)
             self.assertEqual("Invalid input: 'is_inf' column must contain "
                              "booleans",
                              str(cm.exception))
@@ -645,7 +699,8 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
                 ip.calc_likelihood_pos_cases(df_start_wrong_type,
                                              alpha,
                                              beta,
-                                             psi)
+                                             psi,
+                                             b)
             self.assertEqual("Invalid input: 'start_contact' column must "
                              "contain floats or ints",
                              str(cm.exception))
@@ -655,7 +710,8 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
                 ip.calc_likelihood_pos_cases(df_end_wrong_type,
                                              alpha,
                                              beta,
-                                             psi)
+                                             psi,
+                                             b)
             self.assertEqual("Invalid input: 'end_contact' column must "
                              "contain floats or ints",
                              str(cm.exception))
@@ -675,13 +731,15 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
                                    "is_inf"])
         beta = 3
         psi = 0.5
+        b = 2
         for bad_alpha in [[1, 2, 3], False, "hi", -0.5, 0]:
             with self.subTest(alpha=bad_alpha):
                 with self.assertRaises(SystemExit) as cm:
                     ip.calc_likelihood_pos_cases(df,
                                                  bad_alpha,
                                                  beta,
-                                                 psi)
+                                                 psi,
+                                                 b)
                 self.assertEqual("Invalid input: alpha must be a positive "
                                  "number.",
                                  str(cm.exception))
@@ -701,13 +759,15 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
                                    "is_inf"])
         alpha = 2
         psi = 0.5
+        b = 2
         for bad_beta in [[1, 2, 3], False, "hi", -0.5, 0]:
             with self.subTest(beta=bad_beta):
                 with self.assertRaises(SystemExit) as cm:
                     ip.calc_likelihood_pos_cases(df,
                                                  alpha,
                                                  bad_beta,
-                                                 psi)
+                                                 psi,
+                                                 b)
                 self.assertEqual("Invalid input: beta must be a positive "
                                  "number.",
                                  str(cm.exception))
@@ -727,13 +787,15 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
                                    "is_inf"])
         alpha = 2
         beta = 3
+        b = 2
         for bad_psi in [[1, 2, 3], False, "hi", -0.5, 0, 1, 4]:
             with self.subTest(psi=bad_psi):
                 with self.assertRaises(SystemExit) as cm:
                     ip.calc_likelihood_pos_cases(df,
                                                  alpha,
                                                  beta,
-                                                 bad_psi)
+                                                 bad_psi,
+                                                 b)
                 self.assertEqual("Invalid input: psi must be a number in the "
                                  "interval (0,1).",
                                  str(cm.exception))
