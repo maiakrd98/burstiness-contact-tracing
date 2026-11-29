@@ -213,6 +213,33 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi, b):
 
     return likelihood
 
+def likelihood_integrand_all_cases(u, cases, alpha, beta, psi, b):
+
+    eps_dist = stats.gamma(a=psi*alpha, scale=1/beta)
+    l_dist = stats.gamma(a=(1-psi)*alpha, scale=1/beta)
+
+    pos_cases = cases[cases['is_inf']].reset_index(drop=True)
+    neg_cases = cases[cases['is_inf']==False].reset_index(drop=True)
+    print(neg_cases)
+
+    product = 1
+    for j in range(len(pos_cases)):
+        start_value = eps_dist.cdf(pos_cases['start_contact'][j]-u)
+        end_value = eps_dist.cdf(pos_cases['end_contact'][j]-u)
+        force = end_value - start_value
+        prob_of_data = 1-np.exp(-b*force)
+        product *= prob_of_data
+
+    for k in range(len(neg_cases)):
+        start_value = eps_dist.cdf(neg_cases['start_contact'][k]-u)
+        end_value = eps_dist.cdf(neg_cases['end_contact'][k]-u)
+        force = end_value - start_value
+        prob_of_data = np.exp(-b*force)
+        product *= prob_of_data
+
+    integrand = l_dist.pdf(u)*product
+
+    return integrand
 
 def main():
     rng = np.random.default_rng(4497174349061141)
@@ -231,16 +258,18 @@ def main():
 
     test_psi = np.linspace(0.01, 0.99, 20)
 
-    likelihoods = []
-    for i in range(len(test_psi)):
-        likelihoods.append(calc_likelihood_pos_cases(cases,
-                                                     alpha,
-                                                     beta,
-                                                     test_psi[i],
-                                                     b))
+    likelihood_integrand_all_cases(1, cases, alpha, beta, psi, b)
 
-    plt.scatter(test_psi, likelihoods)
-    plt.show()
+    #likelihoods = []
+    #for i in range(len(test_psi)):
+    #    likelihoods.append(calc_likelihood_pos_cases(cases,
+    #                                                 alpha,
+    #                                                 beta,
+    #                                                 test_psi[i],
+    #                                                 b))
+
+    #plt.scatter(test_psi, likelihoods)
+    #plt.show()
 
 
 if __name__ == "__main__":
