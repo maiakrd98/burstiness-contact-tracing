@@ -178,6 +178,21 @@ def animate_infection_network(df, filename="infection_network.gif", fps=2):
     return filename
 
 
+def plot_b_vs_R(b_vals, R_vals, R=None, b=None, filename='b_vs_R.png'):
+    # TODO: add documentation
+    plt.scatter(b_vals, R_vals)
+    plt.xlabel('Infectiousness tuning parameter (b)')
+    plt.ylabel('Reproduction number (R)')
+    if (R is not None) and (b is not None):
+        plt.vlines(x=b, ymin=0, ymax=R, linestyle='--', color='k', alpha=0.3)
+        plt.hlines(y=R, xmin=0, xmax=b, linestyle='--', color='k', alpha=0.3)
+        plt.scatter(b, R, color='red')
+    plt.savefig(filename)
+    plt.close()
+
+    return filename
+
+
 def plot_inf_time_hist(df, alpha=None, beta=None, filename="inf_hist.png"):
     # TODO: Update documentation
     """Creates a histogram of infection times.

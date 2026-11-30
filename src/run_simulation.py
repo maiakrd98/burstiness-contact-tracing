@@ -62,6 +62,16 @@ def main():
                              'distribution',
                         required=True)
 
+    parser.add_argument('--max_b',
+                        type=float,
+                        help='max b value to use for b vs R plot',
+                        required=True)
+
+    parser.add_argument('--num_b',
+                        type=int,
+                        help='number of b values to use for b vs R plot',
+                        required=True)
+
     parser.add_argument('--seed',
                         type=int,
                         help='random seed',
@@ -79,7 +89,8 @@ def main():
     # TODO: figures of b vs R??
 
     for psi in args.psi_list:
-        print('\nRunning simulation for psi = ' + str(psi) + '\n')
+        print('\nRunning simulation for psi = ' + str(psi))
+        print('___________________________________________\n')
         b = ip.determine_b(args.N,
                            args.d,
                            args.lam,
@@ -89,6 +100,25 @@ def main():
                            args.R,
                            t_max=args.t_max,
                            rng=rng)
+
+        b_vals = np.linspace(0.01, args.max_b, args.num_b)
+        R_vals = []
+        for b_val in b_vals:
+            R_vals.append(ip.calc_R(args.N,
+                                    args.d,
+                                    args.lam,
+                                    args.alpha,
+                                    args.beta,
+                                    psi,
+                                    b_val,
+                                    t_max=args.t_max,
+                                    rng=rng))
+        mf.plot_b_vs_R(b_vals,
+                       R_vals,
+                       R=args.R,
+                       b=b,
+                       filename='figures/b_vs_R_psi='+str(psi)+'.png')
+        print('Saved b vs R plot to figures/b_vs_R_psi='+str(psi)+'.png')
 
         cases_one_index = ip.sim_one_index_case(contacts,
                                                 args.alpha,
