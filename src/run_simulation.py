@@ -65,13 +65,14 @@ def main():
 
     print('Creating contact network GIF')
     contacts = cp.contact_simulation(args.d, args.lam, args.t_max, rng=rng)
-    mf.animate_contact_network(contacts, filename='figures/contact_network.gif')
+    mf.animate_contact_network(contacts,
+                               filename='figures/contact_network.gif')
     print('Saved contact network GIF to figures/contact_network_psi.gif')
 
     # TODO: figures of b vs R??
 
     for psi in args.psi_list:
-        print('\n Running simulation for psi = ' + str(psi))
+        print('\nRunning simulation for psi = ' + str(psi))
         b = ip.determine_b(args.N,
                            args.d,
                            args.lam,
@@ -82,9 +83,17 @@ def main():
                            t_max=args.t_max,
                            rng=rng)
 
-        cases_one_index = ip.sim_one_index_case(contacts, args.alpha, args.beta, psi, b, rng=rng)
-        mf.animate_infection_network(cases_one_index, filename='figures/infection_network_psi='+str(psi)+'.gif')
-        print('Saved infection network GIF to figures/infection_network_psi='+str(psi)+'.gif')
+        cases_one_index = ip.sim_one_index_case(contacts,
+                                                args.alpha,
+                                                args.beta,
+                                                psi,
+                                                b,
+                                                rng=rng)
+        mf.animate_infection_network(cases_one_index,
+                                     filename='figures/infection_network_'
+                                              'psi='+str(psi)+'.gif')
+        print('Saved infection network GIF to figures/infection_network'
+              '_psi='+str(psi)+'.gif')
 
         cases = ip.sim_N_index_cases(args.N,
                                      args.d,
@@ -95,6 +104,14 @@ def main():
                                      b,
                                      t_max=args.t_max,
                                      rng=rng)
+
+        mf.plot_inf_time_hist(cases,
+                              alpha=args.alpha,
+                              beta=args.beta,
+                              filename='figures/infection_time_histogram'
+                                       '_psi='+str(psi)+'.png')
+        print('Saved infection time histogram to figures/infection_time'
+              '_histogram_psi='+str(psi)+'.png')
 
 
 '''
