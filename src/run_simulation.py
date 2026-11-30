@@ -67,6 +67,9 @@ def main():
         print(psi)
         print(b)
 
+        cases = ip.sim_N_index_cases(args.N, args.d, args.lam, args.alpha, args.beta, psi, b, t_max=args.t_max, rng=rng)
+        print(cases)
+
 '''
     df = cp.contact_simulation(args.d, args.lam, args.t_max, rng=rng)
 
