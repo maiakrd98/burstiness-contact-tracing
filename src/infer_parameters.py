@@ -214,6 +214,26 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi, b):
     return likelihood
 
 
+def calc_posterior_dist_pos_cases(df, alpha, beta, b, num_psi):
+    # TODO: add documentation
+    # TODO: add input validation
+    test_psi = np.linspace(0.01, 0.99, num_psi)
+    likelihoods = []
+    for i in range(len(test_psi)):
+        likelihoods.append(calc_likelihood_pos_cases(df,
+                                                     alpha,
+                                                     beta,
+                                                     test_psi[i],
+                                                     b))
+
+    likelihood_sum = sum(likelihoods)
+
+    for i in range(len(likelihoods)):
+        likelihoods[i] = likelihoods[i]/likelihood_sum
+
+    return test_psi, likelihoods
+
+
 def likelihood_integrand_all(u, cases, alpha, beta, psi, b):
     '''
     Calculates the integrand of the likelihood function for psi, using all \
@@ -436,6 +456,26 @@ def calc_likelihood_all(df, alpha, beta, psi, b):
         likelihood *= integral_value[0]
 
     return likelihood
+
+
+def calc_posterior_dist_all(df, alpha, beta, b, num_psi):
+    # TODO: add documentation
+    # TODO: add input validation
+    test_psi = np.linspace(0.01, 0.99, num_psi)
+    likelihoods = []
+    for i in range(len(test_psi)):
+        likelihoods.append(calc_likelihood_all(df,
+                                               alpha,
+                                               beta,
+                                               test_psi[i],
+                                               b))
+
+    likelihood_sum = sum(likelihoods)
+
+    for i in range(len(likelihoods)):
+        likelihoods[i] = likelihoods[i]/likelihood_sum
+
+    return test_psi, likelihoods
 
 
 def main():

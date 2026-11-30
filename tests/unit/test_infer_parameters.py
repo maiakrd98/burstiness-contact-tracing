@@ -854,6 +854,8 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
 
 # TODO: test likelihood_integrand_all
 # TODO: test calc_likelihood_all
+# TODO: test calc_posterior_dist_pos_cases
+# TODO: test calc_posterior_dist_all
 
 
 if __name__ == "__main__":
