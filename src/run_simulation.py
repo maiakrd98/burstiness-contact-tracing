@@ -2,6 +2,7 @@ import argparse
 import numpy as np
 import contact_process as cp
 import infection_process as ip
+import infer_parameters as inf_par
 import make_figures as mf
 
 
@@ -55,6 +56,12 @@ def main():
                         help='burstiness parameters to simulate',
                         required=True)
 
+    parser.add_argument('--n_psi',
+                        type=int,
+                        help='number of psi values to use for posterior '
+                             'distribution',
+                        required=True)
+
     parser.add_argument('--seed',
                         type=int,
                         help='random seed',
@@ -72,7 +79,7 @@ def main():
     # TODO: figures of b vs R??
 
     for psi in args.psi_list:
-        print('\nRunning simulation for psi = ' + str(psi))
+        print('\nRunning simulation for psi = ' + str(psi) + '\n')
         b = ip.determine_b(args.N,
                            args.d,
                            args.lam,
@@ -118,23 +125,35 @@ def main():
         print('Saved infection time by case plot to figures/inf_time'
               '_by_case_psi='+str(psi)+'.png')
 
+        print('\nCalculating posterior distribution using only the positive '
+              'contacts')
+        test_psi, lls_pos = inf_par.calc_posterior_dist_pos_cases(cases,
+                                                                  args.alpha,
+                                                                  args.beta,
+                                                                  b,
+                                                                  args.n_psi)
+        mf.plot_posterior_dist(test_psi,
+                               lls_pos,
+                               true_psi=psi,
+                               filename='figures/pos_contacts_psi_posterior'
+                                        '_dist_psi='+str(psi)+'.png')
+        print('Saved posterior distribution plot to figures/pos_contacts_psi_'
+              'posterior_dist_psi='+str(psi)+'.png')
 
-'''
-    df = cp.contact_simulation(args.d, args.lam, args.t_max, rng=rng)
+        print('\nCalculating posterior distribution using all contacts')
+        test_psi, lls_all = inf_par.calc_posterior_dist_all(cases,
+                                                            args.alpha,
+                                                            args.beta,
+                                                            b,
+                                                            args.n_psi)
+        mf.plot_posterior_dist(test_psi,
+                               lls_all,
+                               true_psi=psi,
+                               filename='figures/all_contacts_psi_posterior'
+                                        '_dist_psi='+str(psi)+'.png')
+        print('Saved posterior distribution plot to figures/all_contacts_psi_'
+              'posterior_dist_psi='+str(psi)+'.png')
 
-    # make contact network GIF
-    mf.animate_contact_network(
-        df, filename='figures/contact_network.gif')
-    print('Saved contact network GIF to figures/contact_network.gif')
-
-    new_df = ip.sim_one_index_case(
-        df, args.alpha, args.beta, args.psi, args.b, rng=rng)
-    print(new_df)
-
-    # make infection network GIF
-    mf.animate_infection_network(
-        new_df, filename='figures/infection_network.gif')
-'''
 
 if __name__ == "__main__":
     main()

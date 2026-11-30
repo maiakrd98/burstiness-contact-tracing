@@ -232,3 +232,33 @@ def plot_inf_time_by_case(df, filename="inf_time_by_case.png"):
     plt.close()
 
     return filename
+
+
+def plot_posterior_dist(test_psi,
+                        likelihoods,
+                        true_psi=None,
+                        filename="posterior_dist.png"):
+    # TODO: Update documentation
+    """Plots the posterior distribution for psi.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        The output of sim_N_index_cases (columns: index_case_id, contact_id, \
+        start_contact, end_contact, is_inf, inf_time)
+    filename : str
+        Path to save histogram plot to
+    """
+    plt.plot(test_psi, likelihoods)
+
+    plt.xlabel('Psi')
+    plt.ylabel('Posterior density')
+    plt.title('Posterior distribution for psi')
+
+    if true_psi is not None:
+        plt.axvline(x=true_psi, linestyle='--', color='black', alpha=0.3)
+
+    plt.savefig(filename)
+    plt.close()
+
+    return filename
