@@ -139,6 +139,8 @@ def main():
                                         '_dist_psi='+str(psi)+'.png')
         print('Saved posterior distribution plot to figures/pos_contacts_psi_'
               'posterior_dist_psi='+str(psi)+'.png')
+        psi_est_pos = inf_par.calc_psi_est(test_psi, lls_pos)
+        print('Psi estimate with positive contacts:' + str(psi_est_pos))
 
         print('\nCalculating posterior distribution using all contacts')
         test_psi, lls_all = inf_par.calc_posterior_dist_all(cases,
@@ -153,6 +155,8 @@ def main():
                                         '_dist_psi='+str(psi)+'.png')
         print('Saved posterior distribution plot to figures/all_contacts_psi_'
               'posterior_dist_psi='+str(psi)+'.png')
+        psi_est_all = inf_par.calc_psi_est(test_psi, lls_all)
+        print('Psi estimate with positive contacts:' + str(psi_est_all))
 
 
 if __name__ == "__main__":

@@ -478,6 +478,15 @@ def calc_posterior_dist_all(df, alpha, beta, b, num_psi):
     return test_psi, likelihoods
 
 
+def calc_psi_est(test_psi, likelihoods):
+    # TODO: add documentation
+    # TODO: add input validation
+
+    psi_est = sum(test_psi*likelihoods)
+
+    return psi_est
+
+
 def main():
     rng = np.random.default_rng(4497174349061149)
 
