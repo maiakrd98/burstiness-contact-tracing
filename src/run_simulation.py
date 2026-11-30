@@ -63,7 +63,9 @@ def main():
     rng = np.random.default_rng(args.seed)
 
     for psi in args.psi_list:
+        b = ip.determine_b(args.N, args.d, args.lam, args.alpha, args.beta, psi, args.R, t_max=args.t_max, rng=rng)
         print(psi)
+        print(b)
 
 '''
     df = cp.contact_simulation(args.d, args.lam, args.t_max, rng=rng)
