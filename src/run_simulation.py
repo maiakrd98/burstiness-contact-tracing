@@ -111,8 +111,7 @@ def main():
                                      b,
                                      t_max=args.t_max,
                                      rng=rng)
-
-        mf.plot_inf_time_hist(cases,
+        mf.plot_inf_time_hist(cases[cases['is_inf']],
                               alpha=args.alpha,
                               beta=args.beta,
                               filename='figures/infection_time_histogram'
@@ -127,12 +126,12 @@ def main():
 
         print('\nCalculating posterior distribution using only the positive '
               'contacts')
-        test_psi, lls_pos = inf_par.calc_posterior_dist_pos_cases(cases,
-                                                                  args.alpha,
-                                                                  args.beta,
-                                                                  b,
-                                                                  args.n_psi,
-                                                                  to_print=True)
+        test_psi, lls_pos = inf_par.calc_post_dist_pos_cases(cases,
+                                                             args.alpha,
+                                                             args.beta,
+                                                             b,
+                                                             args.n_psi,
+                                                             to_print=True)
         mf.plot_posterior_dist(test_psi,
                                lls_pos,
                                true_psi=psi,
@@ -144,12 +143,12 @@ def main():
         print('\nPsi estimate with positive contacts:' + str(psi_est_pos))
 
         print('\nCalculating posterior distribution using all contacts')
-        test_psi, lls_all = inf_par.calc_posterior_dist_all(cases,
-                                                            args.alpha,
-                                                            args.beta,
-                                                            b,
-                                                            args.n_psi,
-                                                            to_print=True)
+        test_psi, lls_all = inf_par.calc_post_dist_all(cases,
+                                                       args.alpha,
+                                                       args.beta,
+                                                       b,
+                                                       args.n_psi,
+                                                       to_print=True)
         mf.plot_posterior_dist(test_psi,
                                lls_all,
                                true_psi=psi,
