@@ -1,8 +1,8 @@
 import argparse
 import numpy as np
-import contact_process
-import infection_process
-import make_figures
+import contact_process as cp
+import infection_process as ip
+import make_figures as mf
 
 
 def main():
@@ -11,14 +11,19 @@ def main():
                         description='Run one index case simulation with '
                                     'given parameters')
 
+    parser.add_argument('--N',
+                        type=int,
+                        help='number of index cases to simulate',
+                        required=True)
+
     parser.add_argument('--d',
                         type=int,
-                        help='number of contacts of the index case',
+                        help='number of contacts of each index case',
                         required=True)
 
     parser.add_argument('--lam',
                         type=float,
-                        help='turnover rate of contacts',
+                        help='turnover rate of index case contacts',
                         required=True)
 
     parser.add_argument('--t_max',
@@ -38,14 +43,15 @@ def main():
                              'time distribution',
                         required=True)
 
-    parser.add_argument('--psi',
+    parser.add_argument('--R',
                         type=float,
-                        help='burstiness  parameter',
+                        help='reproduction number',
                         required=True)
 
-    parser.add_argument('--b',
+    parser.add_argument('--psi_list',
+                        nargs='+',
                         type=float,
-                        help='infectiousness tuning parameter',
+                        help='burstiness parameters to simulate',
                         required=True)
 
     parser.add_argument('--seed',
@@ -56,22 +62,25 @@ def main():
     args = parser.parse_args()
     rng = np.random.default_rng(args.seed)
 
-    df = contact_process.contact_simulation(args.d,
-                                            args.lam, args.t_max, rng=rng)
+    for psi in args.psi_list:
+        print(psi)
+
+'''
+    df = cp.contact_simulation(args.d, args.lam, args.t_max, rng=rng)
 
     # make contact network GIF
-    make_figures.animate_contact_network(
-        df, filename='../figures/contact_network.gif')
-    print('Saved contact network GIF to ../figures/contact_network.gif')
+    mf.animate_contact_network(
+        df, filename='figures/contact_network.gif')
+    print('Saved contact network GIF to figures/contact_network.gif')
 
-    new_df = infection_process.sim_one_index_case(
+    new_df = ip.sim_one_index_case(
         df, args.alpha, args.beta, args.psi, args.b, rng=rng)
     print(new_df)
 
     # make infection network GIF
-    make_figures.animate_infection_network(
-        new_df, filename='../figures/infection_network.gif')
-
+    mf.animate_infection_network(
+        new_df, filename='figures/infection_network.gif')
+'''
 
 if __name__ == "__main__":
     main()
