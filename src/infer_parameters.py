@@ -330,12 +330,13 @@ def likelihood_integrand_all(u, cases, alpha, beta, psi, b):
 
     return integrand
 
+
 def calc_likelihood_all(df, alpha, beta, psi, b):
     '''
     Calculates the the likelihood function for psi, using all contacts (both \
     positive and negative). This is equal to:
 
-    product_{i=1}^N integral_0^infinity 
+    product_{i=1}^N integral_0^infinity
     [f_l(u; psi) product_{j=1}^{chi^p_i} \
     (1-exp(-b*integral_{start_ij}^{end_ij} f_epsilon(t-u; psi) dt)) \
     product_{j=1}^{chi^n_i} \
@@ -353,12 +354,12 @@ def calc_likelihood_all(df, alpha, beta, psi, b):
     ----------
 
     df : Numpy data frame
-        A nonempty data frame containing the simulated contacts and infections \
-        for N index cases. Must include the columns "index_case_id", \
-        "start_contact", "end_contact", and "is_inf". The columns \
-        "start_contact" and "end_contact" must contain floats or ints. The \
-        column "is_inf" must contain booleans indicating whether the contact \
-        was infected or not.
+        A nonempty data frame containing the simulated contacts and \
+        infections for N index cases. Must include the columns \
+        "index_case_id", "start_contact", "end_contact", and "is_inf". The \
+        columns "start_contact" and "end_contact" must contain floats or \
+        ints. The column "is_inf" must contain booleans indicating whether \
+        the contact was infected or not.
 
     alpha : float
         The shape parameter of the overall population generation interval \
@@ -436,6 +437,7 @@ def calc_likelihood_all(df, alpha, beta, psi, b):
 
     return likelihood
 
+
 def main():
     rng = np.random.default_rng(4497174349061149)
 
@@ -447,7 +449,15 @@ def main():
     psi = 0.1
     b = 4
 
-    cases = ip.sim_N_index_cases(N, d, lam, alpha, beta, psi, b, t_max=15, rng=rng)
+    cases = ip.sim_N_index_cases(N,
+                                 d,
+                                 lam,
+                                 alpha,
+                                 beta,
+                                 psi,
+                                 b,
+                                 t_max=15,
+                                 rng=rng)
     print(cases)
     print(cases[cases['is_inf']])
 
@@ -474,10 +484,13 @@ def main():
     for i in range(len(likelihoods)):
         likelihoods[i] = likelihoods[i]/likelihood_sum
     for i in range(len(likelihoods_all)):
-        likelihoods_all[i] = likelihoods_all[i]/likelihood_all_sum  
+        likelihoods_all[i] = likelihoods_all[i]/likelihood_all_sum
 
-    print("psi estimate with positive contacts:" + str(sum(test_psi*likelihoods)))
-    print("psi estimate with all contacts:" + str(sum(test_psi*likelihoods_all)))
+    psi_est_pos = sum(test_psi*likelihoods)
+    psi_est_all = sum(test_psi*likelihoods_all)
+
+    print("psi estimate with positive contacts:" + str(psi_est_pos))
+    print("psi estimate with all contacts:" + str(psi_est_all))
 
     plt.scatter(test_psi, likelihoods)
     plt.scatter(test_psi, likelihoods_all)

@@ -852,6 +852,9 @@ class TestCalcLikelihoodPosCases(unittest.TestCase):
                                  "number.",
                                  str(cm.exception))
 
+# TODO: test likelihood_integrand_all
+# TODO: test calc_likelihood_all
+
 
 if __name__ == "__main__":
     unittest.main()
