@@ -201,6 +201,34 @@ def plot_inf_time_hist(df, alpha=None, beta=None, filename="inf_hist.png"):
     plt.ylabel('Density')
     plt.title('Infection time histogram')
     plt.savefig(filename)
+    plt.close()
     # TODO: legend?
+
+    return filename
+
+
+def plot_inf_time_by_case(df, filename="inf_time_by_case.png"):
+    # TODO: Update documentation
+    """Creates a histogram of infection times, colored by index case.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        The output of sim_N_index_cases (columns: index_case_id, contact_id, \
+        start_contact, end_contact, is_inf, inf_time)
+    filename : str
+        Path to save histogram plot to
+    """
+    pos_df = df[df['is_inf']]
+    for i in range(len(set(pos_df['index_case_id']))):
+        plt.axhline(y=i, color='black', alpha=0.3)
+    plt.scatter(pos_df['inf_time'], pos_df['index_case_id'])
+    plt.yticks(range(len(set(pos_df['index_case_id']))))
+
+    plt.xlabel('Infection time')
+    plt.ylabel('Index case')
+    plt.title('Infection times by index case')
+    plt.savefig(filename)
+    plt.close()
 
     return filename

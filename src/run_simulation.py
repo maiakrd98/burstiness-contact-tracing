@@ -112,6 +112,11 @@ def main():
                                        '_psi='+str(psi)+'.png')
         print('Saved infection time histogram to figures/infection_time'
               '_histogram_psi='+str(psi)+'.png')
+        mf.plot_inf_time_by_case(cases,
+                                 filename='figures/inf_time_by_case'
+                                          '_psi='+str(psi)+'.png')
+        print('Saved infection time by case plot to figures/inf_time'
+              '_by_case_psi='+str(psi)+'.png')
 
 
 '''
