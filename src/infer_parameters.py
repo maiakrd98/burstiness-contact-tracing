@@ -437,19 +437,19 @@ def calc_likelihood_all(df, alpha, beta, psi, b):
     return likelihood
 
 def main():
-    rng = np.random.default_rng(4497174349061141)
-    # rng = np.random.default_rng(4497174349061141+904) with
-    # psi = 0.6 is weird...
+    rng = np.random.default_rng(4497174349061149)
 
     N = 5
-    d = 4
+    d = 5
     lam = 2
     alpha = 2.39
     beta = 0.336
-    psi = 0.5
-    b = 2
+    psi = 0.1
+    b = 4
 
-    cases = ip.sim_N_index_cases(N, d, lam, alpha, beta, psi, b, rng=rng)
+    cases = ip.sim_N_index_cases(N, d, lam, alpha, beta, psi, b, t_max=15, rng=rng)
+    print(cases)
+    print(cases[cases['is_inf']])
 
     test_psi = np.linspace(0.01, 0.99, 20)
 
@@ -475,6 +475,9 @@ def main():
         likelihoods[i] = likelihoods[i]/likelihood_sum
     for i in range(len(likelihoods_all)):
         likelihoods_all[i] = likelihoods_all[i]/likelihood_all_sum  
+
+    print("psi estimate with positive contacts:" + str(sum(test_psi*likelihoods)))
+    print("psi estimate with all contacts:" + str(sum(test_psi*likelihoods_all)))
 
     plt.scatter(test_psi, likelihoods)
     plt.scatter(test_psi, likelihoods_all)
