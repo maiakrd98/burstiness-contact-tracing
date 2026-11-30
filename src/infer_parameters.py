@@ -214,7 +214,7 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi, b):
     return likelihood
 
 
-def calc_posterior_dist_pos_cases(df, alpha, beta, b, num_psi):
+def calc_posterior_dist_pos_cases(df, alpha, beta, b, num_psi, to_print=False):
     # TODO: add documentation
     # TODO: add input validation
     test_psi = np.linspace(0.01, 0.99, num_psi)
@@ -225,6 +225,8 @@ def calc_posterior_dist_pos_cases(df, alpha, beta, b, num_psi):
                                                      beta,
                                                      test_psi[i],
                                                      b))
+        if to_print:
+            print(str(i+1) + "/" + str(len(test_psi)) + "likelihoods calculated")
 
     likelihood_sum = sum(likelihoods)
 
@@ -458,7 +460,7 @@ def calc_likelihood_all(df, alpha, beta, psi, b):
     return likelihood
 
 
-def calc_posterior_dist_all(df, alpha, beta, b, num_psi):
+def calc_posterior_dist_all(df, alpha, beta, b, num_psi, to_print=False):
     # TODO: add documentation
     # TODO: add input validation
     test_psi = np.linspace(0.01, 0.99, num_psi)
@@ -469,6 +471,8 @@ def calc_posterior_dist_all(df, alpha, beta, b, num_psi):
                                                beta,
                                                test_psi[i],
                                                b))
+        if to_print:
+            print(str(i+1) + "/" + str(len(test_psi)) + "likelihoods calculated")
 
     likelihood_sum = sum(likelihoods)
 
@@ -488,6 +492,7 @@ def calc_psi_est(test_psi, likelihoods):
 
 
 def main():
+    # TODO: edit this down
     rng = np.random.default_rng(4497174349061149)
 
     N = 5
