@@ -30,6 +30,7 @@ def main():
                         type=float,
                         help='time to run simulation until',
                         required=True)
+    # TODO: make t_max default to None?
 
     parser.add_argument('--alpha',
                         type=float,
@@ -62,13 +63,39 @@ def main():
     args = parser.parse_args()
     rng = np.random.default_rng(args.seed)
 
-    for psi in args.psi_list:
-        b = ip.determine_b(args.N, args.d, args.lam, args.alpha, args.beta, psi, args.R, t_max=args.t_max, rng=rng)
-        print(psi)
-        print(b)
+    print('Creating contact network GIF')
+    contacts = cp.contact_simulation(args.d, args.lam, args.t_max, rng=rng)
+    mf.animate_contact_network(contacts, filename='figures/contact_network.gif')
+    print('Saved contact network GIF to figures/contact_network_psi.gif')
 
-        cases = ip.sim_N_index_cases(args.N, args.d, args.lam, args.alpha, args.beta, psi, b, t_max=args.t_max, rng=rng)
-        print(cases)
+    # TODO: figures of b vs R??
+
+    for psi in args.psi_list:
+        print('\n Running simulation for psi = ' + str(psi))
+        b = ip.determine_b(args.N,
+                           args.d,
+                           args.lam,
+                           args.alpha,
+                           args.beta,
+                           psi,
+                           args.R,
+                           t_max=args.t_max,
+                           rng=rng)
+
+        cases_one_index = ip.sim_one_index_case(contacts, args.alpha, args.beta, psi, b, rng=rng)
+        mf.animate_infection_network(cases_one_index, filename='figures/infection_network_psi='+str(psi)+'.gif')
+        print('Saved infection network GIF to figures/infection_network_psi='+str(psi)+'.gif')
+
+        cases = ip.sim_N_index_cases(args.N,
+                                     args.d,
+                                     args.lam,
+                                     args.alpha,
+                                     args.beta,
+                                     psi,
+                                     b,
+                                     t_max=args.t_max,
+                                     rng=rng)
+
 
 '''
     df = cp.contact_simulation(args.d, args.lam, args.t_max, rng=rng)
