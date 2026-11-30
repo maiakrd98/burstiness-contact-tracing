@@ -212,13 +212,19 @@ def calc_inf_time(start_t, end_t, gi_dist, rng=None):
 
     rng = np.random.default_rng(rng)
 
-    while True:
-        inf_time_proposal = gi_dist.rvs(size=1, random_state=rng)
-        if (inf_time_proposal >= start_t and inf_time_proposal <= end_t):
-            break
+    lower = gi_dist.cdf(start_t)
+    upper = gi_dist.cdf(end_t)
 
-    inf_time = inf_time_proposal[0]
-    return inf_time
+    if not np.isfinite(lower + upper) or upper <= lower:
+        raise ValueError(
+            "Contact interval has no resolvable probability mass."
+        )
+
+    u = rng.uniform(lower, upper)
+
+    inf_time = gi_dist.ppf(u)
+
+    return float(inf_time)
 
 
 def sim_one_contact(start_t, end_t, gi_dist, b, rng=None):
