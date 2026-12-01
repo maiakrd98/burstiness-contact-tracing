@@ -235,10 +235,19 @@ def plot_inf_time_by_case(df, filename="inf_time_by_case.png"):
         Path to save histogram plot to
     """
     pos_df = df[df['is_inf']]
-    for i in range(len(set(pos_df['index_case_id']))):
-        plt.axhline(y=i, color='black', alpha=0.3)
-    plt.scatter(pos_df['inf_time'], pos_df['index_case_id'])
-    plt.yticks(range(len(set(pos_df['index_case_id']))))
+    N = len(set(pos_df['index_case_id']))
+    i_vals = []
+    for i in range(N):
+        if N > 10:
+            if i % int(N/10) == 0:
+                plt.axhline(y=i, color='black', alpha=0.3)
+                i_vals.append(i)
+        else:
+            plt.axhline(y=i, color='black', alpha=0.3)
+            i_vals.append(i)
+    pos_df_filt = pos_df[pos_df['index_case_id'].isin(i_vals)]
+    plt.scatter(pos_df_filt['inf_time'], pos_df_filt['index_case_id'])
+    plt.yticks(i_vals)
 
     plt.xlabel('Infection time')
     plt.ylabel('Index case')

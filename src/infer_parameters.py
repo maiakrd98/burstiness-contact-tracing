@@ -227,8 +227,8 @@ def calc_post_dist_pos_cases(df, alpha, beta, b, num_psi, to_print=False):
                                                      b))
         if to_print:
             print(str(i+1) + "/" + str(len(test_psi)) +
-                  " likelihoods calculated")
-
+                  " likelihoods calculated, likelihood = " +
+                  str(likelihoods[i]))
     likelihood_sum = sum(likelihoods)
 
     for i in range(len(likelihoods)):
@@ -474,8 +474,8 @@ def calc_post_dist_all(df, alpha, beta, b, num_psi, to_print=False):
                                                b))
         if to_print:
             print(str(i+1) + "/" + str(len(test_psi)) +
-                  " likelihoods calculated")
-
+                  " likelihoods calculated, likelihood = " +
+                  str(likelihoods[i]))
     likelihood_sum = sum(likelihoods)
 
     for i in range(len(likelihoods)):
