@@ -214,6 +214,29 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi, b):
     return likelihood
 
 
+def calc_post_dist_pos_cases(df, alpha, beta, b, num_psi, to_print=False):
+    # TODO: add documentation
+    # TODO: add input validation
+    test_psi = np.linspace(0.01, 0.99, num_psi)
+    likelihoods = []
+    for i in range(len(test_psi)):
+        likelihoods.append(calc_likelihood_pos_cases(df,
+                                                     alpha,
+                                                     beta,
+                                                     test_psi[i],
+                                                     b))
+        if to_print:
+            print(str(i+1) + "/" + str(len(test_psi)) +
+                  " likelihoods calculated, likelihood = " +
+                  str(likelihoods[i]))
+    likelihood_sum = sum(likelihoods)
+
+    for i in range(len(likelihoods)):
+        likelihoods[i] = likelihoods[i]/likelihood_sum
+
+    return test_psi, likelihoods
+
+
 def likelihood_integrand_all(u, cases, alpha, beta, psi, b):
     '''
     Calculates the integrand of the likelihood function for psi, using all \
@@ -438,7 +461,40 @@ def calc_likelihood_all(df, alpha, beta, psi, b):
     return likelihood
 
 
+def calc_post_dist_all(df, alpha, beta, b, num_psi, to_print=False):
+    # TODO: add documentation
+    # TODO: add input validation
+    test_psi = np.linspace(0.01, 0.99, num_psi)
+    likelihoods = []
+    for i in range(len(test_psi)):
+        likelihoods.append(calc_likelihood_all(df,
+                                               alpha,
+                                               beta,
+                                               test_psi[i],
+                                               b))
+        if to_print:
+            print(str(i+1) + "/" + str(len(test_psi)) +
+                  " likelihoods calculated, likelihood = " +
+                  str(likelihoods[i]))
+    likelihood_sum = sum(likelihoods)
+
+    for i in range(len(likelihoods)):
+        likelihoods[i] = likelihoods[i]/likelihood_sum
+
+    return test_psi, likelihoods
+
+
+def calc_psi_est(test_psi, likelihoods):
+    # TODO: add documentation
+    # TODO: add input validation
+
+    psi_est = sum(test_psi*likelihoods)
+
+    return psi_est
+
+
 def main():
+    # TODO: edit this down
     rng = np.random.default_rng(4497174349061149)
 
     N = 5
