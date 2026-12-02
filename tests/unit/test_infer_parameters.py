@@ -6,39 +6,42 @@ sys.path.append("src")  # noqa
 import infer_parameters as ip
 
 
-class TestLikelihoodIntegrandPosCases(unittest.TestCase):
+class TestLikelihoodIntegrand(unittest.TestCase):
+    # TODO: add tests for neg contacts too
 
     def test_correct_for_known_value(self):
-        pos_cases_list = [[0, 0, 2],
-                          [0, 1, 3]]
+        pos_cases_list = [[0, 0, 2, True],
+                          [0, 1, 3, True]]
         pos_cases = pd.DataFrame(pos_cases_list,
                                  columns=["index_case_id",
                                           "start_contact",
-                                          "end_contact"])
+                                          "end_contact",
+                                          "is_inf"])
         u = 1
         alpha = 2
         beta = 3
         psi = 0.5
         b = 2
 
-        integrand = ip.likelihood_integrand_pos_cases(u,
-                                                      pos_cases,
-                                                      alpha,
-                                                      beta,
-                                                      psi,
-                                                      b)
+        integrand = ip.likelihood_integrand(u,
+                                            pos_cases,
+                                            alpha,
+                                            beta,
+                                            psi,
+                                            b)
 
         self.assertAlmostEqual(integrand, 0.109753755678)
 
     def test_multiplication_correct(self):
         rng = np.random.default_rng(0)
-        pos_cases_list = [[0, 0, 3],
-                          [0, 0, 3],
-                          [0, 0, 3]]
+        pos_cases_list = [[0, 0, 3, True],
+                          [0, 0, 3, True],
+                          [0, 0, 3, True]]
         cases = pd.DataFrame(pos_cases_list,
                              columns=["index_case_id",
                                       "start_contact",
-                                      "end_contact"])
+                                      "end_contact",
+                                      "is_inf"])
 
         for _ in range(10):
             u = rng.uniform(0, 3)
@@ -47,24 +50,24 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
             psi = rng.uniform(0.01, 0.99)
             b = rng.uniform(0.5, 3)
 
-            one_case = ip.likelihood_integrand_pos_cases(u,
-                                                         cases.iloc[0:1],
-                                                         alpha,
-                                                         beta,
-                                                         psi,
-                                                         b)
-            two_cases = ip.likelihood_integrand_pos_cases(u,
-                                                          cases.iloc[0:2],
-                                                          alpha,
-                                                          beta,
-                                                          psi,
-                                                          b)
-            three_cases = ip.likelihood_integrand_pos_cases(u,
-                                                            cases.iloc[0:3],
-                                                            alpha,
-                                                            beta,
-                                                            psi,
-                                                            b)
+            one_case = ip.likelihood_integrand(u,
+                                               cases.iloc[0:1],
+                                               alpha,
+                                               beta,
+                                               psi,
+                                               b)
+            two_cases = ip.likelihood_integrand(u,
+                                                cases.iloc[0:2],
+                                                alpha,
+                                                beta,
+                                                psi,
+                                                b)
+            three_cases = ip.likelihood_integrand(u,
+                                                  cases.iloc[0:3],
+                                                  alpha,
+                                                  beta,
+                                                  psi,
+                                                  b)
 
             self.assertAlmostEqual(three_cases/two_cases, two_cases/one_case)
 
@@ -74,15 +77,16 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
         for _ in range(100):
             early_starts = rng.uniform(0, 1, 10)
             early_ends = early_starts + rng.uniform(1, 2, 10)
-            early_contacts = [early_starts, early_ends]
+            early_contacts = [early_starts, early_ends, 10*[True]]
+            
             early_df = pd.DataFrame(list(zip(*(early_contacts))),
-                                    columns=['start_contact', 'end_contact'])
+                                    columns=['start_contact', 'end_contact', 'is_inf'])
 
             late_starts = rng.uniform(5, 10, 10)
             late_ends = late_starts + rng.uniform(1, 2, 10)
-            late_contacts = [late_starts, late_ends]
+            late_contacts = [late_starts, late_ends, 10*[True]]
             late_df = pd.DataFrame(list(zip(*(late_contacts))),
-                                   columns=['start_contact', 'end_contact'])
+                                   columns=['start_contact', 'end_contact', 'is_inf'])
 
             u = rng.uniform(0, 1)
             alpha = rng.uniform(1, 5)
@@ -90,31 +94,32 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
             psi = rng.uniform(0.01, 0.99)
             b = rng.uniform(0.5, 3)
 
-            early_integrand = ip.likelihood_integrand_pos_cases(u,
-                                                                early_df,
-                                                                alpha,
-                                                                beta,
-                                                                psi,
-                                                                b)
-            late_integrand = ip.likelihood_integrand_pos_cases(u,
-                                                               late_df,
-                                                               alpha,
-                                                               beta,
-                                                               psi,
-                                                               b)
+            early_integrand = ip.likelihood_integrand(u,
+                                                      early_df,
+                                                      alpha,
+                                                      beta,
+                                                      psi,
+                                                      b)
+            late_integrand = ip.likelihood_integrand(u,
+                                                     late_df,
+                                                     alpha,
+                                                     beta,
+                                                     psi,
+                                                     b)
 
             self.assertTrue(late_integrand <= early_integrand)
 
     def test_zero_if_u_after_contacts(self):
         rng = np.random.default_rng(0)
-        pos_cases_list = [[0, 0, 1.3],
-                          [0, 2.1, 3.3],
-                          [0, 1.2, 1.3],
-                          [0, 3.2, 4.2]]
+        pos_cases_list = [[0, 0, 1.3, True],
+                          [0, 2.1, 3.3, True],
+                          [0, 1.2, 1.3, True],
+                          [0, 3.2, 4.2, True]]
         cases = pd.DataFrame(pos_cases_list,
                              columns=["index_case_id",
                                       "start_contact",
-                                      "end_contact"])
+                                      "end_contact",
+                                      "is_inf"])
         for _ in range(10):
             u = rng.uniform(4.3, 10)
             alpha = rng.uniform(1, 5)
@@ -122,24 +127,25 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
             psi = rng.uniform(0.01, 0.99)
             b = rng.uniform(0.5, 3)
 
-            integrand = ip.likelihood_integrand_pos_cases(u,
-                                                          cases,
-                                                          alpha,
-                                                          beta,
-                                                          psi,
-                                                          b)
+            integrand = ip.likelihood_integrand(u,
+                                                cases,
+                                                alpha,
+                                                beta,
+                                                psi,
+                                                b)
 
             self.assertEqual(integrand, 0)
 
     def test_bad_u(self):
-        pos_cases_list = [[0, 0, 1.3],
-                          [0, 2.1, 3.3],
-                          [0, 1.2, 1.3],
-                          [0, 3.2, 4.2]]
+        pos_cases_list = [[0, 0, 1.3, True],
+                          [0, 2.1, 3.3, True],
+                          [0, 1.2, 1.3, True],
+                          [0, 3.2, 4.2, True]]
         pos_cases = pd.DataFrame(pos_cases_list,
                                  columns=["index_case_id",
                                           "start_contact",
-                                          "end_contact"])
+                                          "end_contact",
+                                          "is_inf"])
         alpha = 2
         beta = 3
         psi = 0.5
@@ -147,41 +153,46 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
         for bad_u in [[1, 2, 3], False, "hi"]:
             with self.subTest(u=bad_u):
                 with self.assertRaises(SystemExit) as cm:
-                    ip.likelihood_integrand_pos_cases(bad_u,
-                                                      pos_cases,
-                                                      alpha,
-                                                      beta,
-                                                      psi,
-                                                      b)
+                    ip.likelihood_integrand(bad_u,
+                                            pos_cases,
+                                            alpha,
+                                            beta,
+                                            psi,
+                                            b)
                 self.assertEqual("Invalid input: u must be a float.",
                                  str(cm.exception))
 
-    def test_bad_pos_cases(self):
-        pos_cases_list = [[0, 0, 1.3],
-                          [0, 2.1, 3.3],
-                          [0, 1.2, 1.3],
-                          [0, 3.2, 4.2]]
+    def test_bad_contacts(self):
+        # TODO: test for bad/no is_inf column
+        pos_cases_list = [[0, 0, 1.3, True],
+                          [0, 2.1, 3.3, True],
+                          [0, 1.2, 1.3, True],
+                          [0, 3.2, 4.2, True]]
         pos_cases_no_start = pd.DataFrame(pos_cases_list,
                                           columns=["index_case_id",
                                                    "hi",
-                                                   "end_contact"])
+                                                   "end_contact",
+                                                   "is_inf"])
         pos_cases_no_end = pd.DataFrame(pos_cases_list,
                                         columns=["index_case_id",
                                                  "start_contact",
-                                                 "hi"])
+                                                 "hi",
+                                                 "is_inf"])
 
-        pos_cases_list_start_wrong = [[0, "hi", 1.3],
-                                      [0, 2.1, 3.3]]
+        pos_cases_list_start_wrong = [[0, "hi", 1.3, True],
+                                      [0, 2.1, 3.3, True]]
         pos_cases_start_wrong_type = pd.DataFrame(pos_cases_list_start_wrong,
                                                   columns=["index_case_id",
                                                            "start_contact",
-                                                           "end_contact"])
-        pos_cases_list_end_wrong = [[0, 0, 1.3],
-                                    [0, 2.1, "hi"]]
+                                                           "end_contact",
+                                                           "is_inf"])
+        pos_cases_list_end_wrong = [[0, 0, 1.3, True],
+                                    [0, 2.1, "hi", True]]
         pos_cases_end_wrong_type = pd.DataFrame(pos_cases_list_end_wrong,
                                                 columns=["index_case_id",
                                                          "start_contact",
-                                                         "end_contact"])
+                                                         "end_contact",
+                                                         "is_inf"])
 
         u = 1
         alpha = 2
@@ -191,72 +202,73 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
 
         with self.subTest(pos_cases=[1, 2, 3]):
             with self.assertRaises(SystemExit) as cm:
-                ip.likelihood_integrand_pos_cases(u,
-                                                  [1, 2, 3],
-                                                  alpha,
-                                                  beta,
-                                                  psi,
-                                                  b)
-            self.assertEqual("Invalid input: pos_cases must be a data frame.",
+                ip.likelihood_integrand(u,
+                                        [1, 2, 3],
+                                        alpha,
+                                        beta,
+                                        psi,
+                                        b)
+            self.assertEqual("Invalid input: contacts must be a data frame.",
                              str(cm.exception))
 
         with self.subTest(pos_cases=pos_cases_no_start):
             with self.assertRaises(SystemExit) as cm:
-                ip.likelihood_integrand_pos_cases(u,
-                                                  pos_cases_no_start,
-                                                  alpha,
-                                                  beta,
-                                                  psi,
-                                                  b)
-            self.assertEqual("Invalid input: pos_cases must contain column "
+                ip.likelihood_integrand(u,
+                                        pos_cases_no_start,
+                                        alpha,
+                                        beta,
+                                        psi,
+                                        b)
+            self.assertEqual("Invalid input: contacts must contain column "
                              "'start_contact'",
                              str(cm.exception))
 
         with self.subTest(pos_cases=pos_cases_no_end):
             with self.assertRaises(SystemExit) as cm:
-                ip.likelihood_integrand_pos_cases(u,
-                                                  pos_cases_no_end,
-                                                  alpha,
-                                                  beta,
-                                                  psi,
-                                                  b)
-            self.assertEqual("Invalid input: pos_cases must contain column "
+                ip.likelihood_integrand(u,
+                                        pos_cases_no_end,
+                                        alpha,
+                                        beta,
+                                        psi,
+                                        b)
+            self.assertEqual("Invalid input: contacts must contain column "
                              "'end_contact'",
                              str(cm.exception))
 
         with self.subTest(pos_cases=pos_cases_start_wrong_type):
             with self.assertRaises(SystemExit) as cm:
-                ip.likelihood_integrand_pos_cases(u,
-                                                  pos_cases_start_wrong_type,
-                                                  alpha,
-                                                  beta,
-                                                  psi,
-                                                  b)
+                ip.likelihood_integrand(u,
+                                        pos_cases_start_wrong_type,
+                                        alpha,
+                                        beta,
+                                        psi,
+                                        b)
             self.assertEqual("Invalid input: 'start_contact' column must "
                              "contain floats or ints",
                              str(cm.exception))
 
         with self.subTest(pos_cases=pos_cases_end_wrong_type):
             with self.assertRaises(SystemExit) as cm:
-                ip.likelihood_integrand_pos_cases(u,
-                                                  pos_cases_end_wrong_type,
-                                                  alpha,
-                                                  beta,
-                                                  psi,
-                                                  b)
+                ip.likelihood_integrand(u,
+                                        pos_cases_end_wrong_type,
+                                        alpha,
+                                        beta,
+                                        psi,
+                                        b)
             self.assertEqual("Invalid input: 'end_contact' column must "
                              "contain floats or ints",
                              str(cm.exception))
 
     def test_bad_alpha(self):
-        pos_cases_list = [[0, 0, 1.3],
-                          [0, 2.1, 3.3],
-                          [0, 1.2, 1.3],
-                          [0, 3.2, 4.2]]
+        pos_cases_list = [[0, 0, 1.3, True],
+                          [0, 2.1, 3.3, True],
+                          [0, 1.2, 1.3, True],
+                          [0, 3.2, 4.2, True]]
         pos_cases = pd.DataFrame(pos_cases_list,
                                  columns=["index_case_id",
                                           "start_contact",
-                                          "end_contact"])
+                                          "end_contact",
+                                          "is_inf"])
         u = 1
         beta = 3
         psi = 0.5
@@ -264,25 +276,26 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
         for bad_alpha in [[1, 2, 3], False, "hi", -0.5, 0]:
             with self.subTest(alpha=bad_alpha):
                 with self.assertRaises(SystemExit) as cm:
-                    ip.likelihood_integrand_pos_cases(u,
-                                                      pos_cases,
-                                                      bad_alpha,
-                                                      beta,
-                                                      psi,
-                                                      b)
+                    ip.likelihood_integrand(u,
+                                            pos_cases,
+                                            bad_alpha,
+                                            beta,
+                                            psi,
+                                            b)
                 self.assertEqual("Invalid input: alpha must be a positive "
                                  "number.",
                                  str(cm.exception))
 
     def test_bad_beta(self):
-        pos_cases_list = [[0, 0, 1.3],
-                          [0, 2.1, 3.3],
-                          [0, 1.2, 1.3],
-                          [0, 3.2, 4.2]]
+        pos_cases_list = [[0, 0, 1.3, True],
+                          [0, 2.1, 3.3, True],
+                          [0, 1.2, 1.3, True],
+                          [0, 3.2, 4.2, True]]
         pos_cases = pd.DataFrame(pos_cases_list,
                                  columns=["index_case_id",
                                           "start_contact",
-                                          "end_contact"])
+                                          "end_contact",
+                                          "is_inf"])
         u = 1
         alpha = 2
         psi = 0.5
@@ -290,25 +303,26 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
         for bad_beta in [[1, 2, 3], False, "hi", -0.5, 0]:
             with self.subTest(beta=bad_beta):
                 with self.assertRaises(SystemExit) as cm:
-                    ip.likelihood_integrand_pos_cases(u,
-                                                      pos_cases,
-                                                      alpha,
-                                                      bad_beta,
-                                                      psi,
-                                                      b)
+                    ip.likelihood_integrand(u,
+                                            pos_cases,
+                                            alpha,
+                                            bad_beta,
+                                            psi,
+                                            b)
                 self.assertEqual("Invalid input: beta must be a positive "
                                  "number.",
                                  str(cm.exception))
 
     def test_bad_psi(self):
-        pos_cases_list = [[0, 0, 1.3],
-                          [0, 2.1, 3.3],
-                          [0, 1.2, 1.3],
-                          [0, 3.2, 4.2]]
+        pos_cases_list = [[0, 0, 1.3, True],
+                          [0, 2.1, 3.3, True],
+                          [0, 1.2, 1.3, True],
+                          [0, 3.2, 4.2, True]]
         pos_cases = pd.DataFrame(pos_cases_list,
                                  columns=["index_case_id",
                                           "start_contact",
-                                          "end_contact"])
+                                          "end_contact",
+                                          "is_inf"])
         u = 1
         alpha = 2
         beta = 3
@@ -316,25 +330,26 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
         for bad_psi in [[1, 2, 3], False, "hi", -0.5, 0, 1, 4]:
             with self.subTest(psi=bad_psi):
                 with self.assertRaises(SystemExit) as cm:
-                    ip.likelihood_integrand_pos_cases(u,
-                                                      pos_cases,
-                                                      alpha,
-                                                      beta,
-                                                      bad_psi,
-                                                      b)
+                    ip.likelihood_integrand(u,
+                                            pos_cases,
+                                            alpha,
+                                            beta,
+                                            bad_psi,
+                                            b)
                 self.assertEqual("Invalid input: psi must be a number in the "
                                  "interval (0,1).",
                                  str(cm.exception))
 
     def test_bad_b(self):
-        pos_cases_list = [[0, 0, 1.3],
-                          [0, 2.1, 3.3],
-                          [0, 1.2, 1.3],
-                          [0, 3.2, 4.2]]
+        pos_cases_list = [[0, 0, 1.3, True],
+                          [0, 2.1, 3.3, True],
+                          [0, 1.2, 1.3, True],
+                          [0, 3.2, 4.2, True]]
         pos_cases = pd.DataFrame(pos_cases_list,
                                  columns=["index_case_id",
                                           "start_contact",
-                                          "end_contact"])
+                                          "end_contact",
+                                          "is_inf"])
         u = 1
         alpha = 2
         beta = 3
@@ -342,12 +357,12 @@ class TestLikelihoodIntegrandPosCases(unittest.TestCase):
         for bad_b in [[1, 2, 3], False, "hi", -0.5, 0]:
             with self.subTest(b=bad_b):
                 with self.assertRaises(SystemExit) as cm:
-                    ip.likelihood_integrand_pos_cases(u,
-                                                      pos_cases,
-                                                      alpha,
-                                                      beta,
-                                                      psi,
-                                                      bad_b)
+                    ip.likelihood_integrand(u,
+                                            pos_cases,
+                                            alpha,
+                                            beta,
+                                            psi,
+                                            bad_b)
                 self.assertEqual("Invalid input: b must be a positive "
                                  "number.",
                                  str(cm.exception))
