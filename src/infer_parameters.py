@@ -1,6 +1,7 @@
 import sys
 from scipy import integrate
 from scipy import stats
+from scipy import special
 import numpy as np
 import pandas as pd
 import contact_process as cp
@@ -99,8 +100,8 @@ def likelihood_integrand(u, contacts, alpha, beta, psi, b):
 
     product = 1
     for j in range(len(contacts)):
-        start_value = stats.gamma.cdf(contacts['start_contact'][j]-u, a=psi*alpha, scale=1/beta)
-        end_value = stats.gamma.cdf(contacts['end_contact'][j]-u, a=psi*alpha, scale=1/beta)
+        start_value = special.gdtr(beta, psi*alpha, np.clip(contacts['start_contact'][j]-u, 0, None))
+        end_value = special.gdtr(beta, psi*alpha, np.clip(contacts['end_contact'][j]-u, 0, None))
         force = end_value - start_value
         if contacts['is_inf'][j]:
             prob_of_data = -np.expm1(-b*force)
@@ -397,6 +398,7 @@ def main():
     psi = 0.1
     b = 4
 
+'''
     cases = ip.sim_N_index_cases(N,
                                  d,
                                  lam,
@@ -443,7 +445,7 @@ def main():
     plt.scatter(test_psi, likelihoods)
     plt.scatter(test_psi, likelihoods_all)
     plt.show()
-
+'''
 
 if __name__ == "__main__":
     main()
