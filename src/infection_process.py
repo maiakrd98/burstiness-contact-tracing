@@ -371,13 +371,13 @@ def sim_one_index_case(df, alpha, beta, psi, b, rng=None):
     inf_time_list = []
 
     for i in range(len(df)):
-        is_inf, inf_time = sim_one_contact(df.start_contact[i],
-                                           df.end_contact[i],
-                                           gi_dist,
-                                           b,
-                                           rng)
+        is_inf, time = sim_one_contact(df.start_contact[i],
+                                       df.end_contact[i],
+                                       gi_dist,
+                                       b,
+                                       rng)
         is_inf_list.append(is_inf)
-        inf_time_list.append(inf_time)
+        inf_time_list.append(float('nan') if time is None else float(time))
 
     new_df['is_inf'] = is_inf_list
     new_df['inf_time'] = inf_time_list
