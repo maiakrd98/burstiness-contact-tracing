@@ -14,24 +14,34 @@ import matplotlib.pyplot as plt
 def likelihood_integrand(u, starts, ends, is_inf, alpha, beta, psi, b):
     # TODO: update documentation
     '''
-    Calculates the integrand of the likelihood function for psi, using only \
-    positive cases. This is equal to:
+    Calculates the integrand of the likelihood function for psi, based on the \
+    contact and infection data in starts, ends, and is_inf. If only positive \
+    contacts are included, the integrand is equal to:
 
-    f_l(u; psi) product_{j=1}^{chi_i} (1-exp(-b*integral_{start_ij}^{end_ij} \
-    f_epsilon(t-u; psi) dt))
+    f_l(u; psi) product_{j=1}^{chi^p_i} \
+    (1-exp(-b*integral_{start_ij}^{end_ij} f_epsilon(t-u; psi) dt))
+
+    If both positive and negative contacts are included, the integrand is \
+    equal to:
+
+    f_l(u; psi) product_{j=1}^{chi^p_i} \
+    (1-exp(-b*integral_{start_ij}^{end_ij} f_epsilon(t-u; psi) dt)) \
+    product_{j=1}^{chi^n_i} \
+    (exp(-b*integral_{start_ij}^{end_ij} f_epsilon(t-u; psi) dt))
 
     where f_l is the pdf for the lag distribution, f_epsilon is the pdf for \
     the infectiousness distribution, b is the infectiousness tuning \
-    parameter, chi_i is the number of new infections caused by the ith index \
-    case, start_ij is the start time of the contact between index case i and \
-    new infection j, and end_ij is the end time of that contact.
+    parameter, chi^p_i is the number of new infections caused by the ith \
+    index case, chi^n_i is the number of negative contacts that the ith index \
+    case has, start_ij is the start time of the contact between index case i \
+    and contact j, and end_ij is the end time of that contact.
 
     Parameters
     ----------
     u : float
         The integration variable.
-
-    contacts : Numpy data frame
+###
+    starts : Pandas series
         A data frame containing the contacts of index case i, \
         including their start and end times and whether they were \
         infected or not. Must include the \
@@ -99,7 +109,6 @@ def likelihood_integrand(u, starts, ends, is_inf, alpha, beta, psi, b):
     if not np.isfinite(b) or b <= 0:
         sys.exit("Invalid input: b must be a positive number.")
     '''
-
     start_values = special.gdtr(beta, psi*alpha, np.clip(starts-u, 0, None))
     end_values = special.gdtr(beta, psi*alpha, np.clip(ends-u, 0, None))
     forces = end_values - start_values
@@ -110,7 +119,7 @@ def likelihood_integrand(u, starts, ends, is_inf, alpha, beta, psi, b):
                     (1-psi)*alpha*np.log(beta)
                     - special.gammaln((1-psi)*alpha))
 
-    integrand = np.exp(log_lag_prob + sum(log_probs))
+    integrand = np.exp(log_lag_prob + log_probs.sum())
 
     return integrand
 
@@ -211,11 +220,12 @@ def calc_log_likelihood(groups, alpha, beta, psi, b):
     log_likelihood = 0
 
     for starts, ends, is_inf in groups:
+        #breakpoint()
         if is_inf.any():
             upper = min(ends[is_inf])
         else:
             upper = max(ends)
-        pts = list(set(pd.concat([starts, ends])))
+        pts = np.unique(np.concatenate([starts, ends]))
         args = (starts, ends, is_inf, alpha, beta, psi, b)
         integral = integrate.quad(likelihood_integrand,
                                   0,
@@ -235,10 +245,12 @@ def calc_post_dist_pos_cases(df, alpha, beta, b, num_psi, to_print=False):
     # TODO: add input validation, including that df has pos cases
     df_pos = df[df['is_inf']]
 
-    groups = [(g["start_contact"],
-               g["end_contact"],
-               g["is_inf"])
+    # TODO: Did this work to convert to numpy?
+    groups = [(g["start_contact"].to_numpy(float),
+               g["end_contact"].to_numpy(float),
+               g["is_inf"].to_numpy(bool))
               for _, g in df_pos.groupby('index_case_id')]
+    
 
     test_psi = np.linspace(0.01, 0.99, num_psi)
     log_liks = []
@@ -262,9 +274,10 @@ def calc_post_dist_all(df, alpha, beta, b, num_psi, to_print=False):
     # TODO: add documentation
     # TODO: add input validation
 
-    groups = [(g["start_contact"],
-               g["end_contact"],
-               g["is_inf"])
+    # TODO: Did this work to convert to numpy?
+    groups = [(g["start_contact"].to_numpy(float),
+               g["end_contact"].to_numpy(float),
+               g["is_inf"].to_numpy(bool))
               for _, g in df.groupby('index_case_id')]
 
     test_psi = np.linspace(0.01, 0.99, num_psi)
@@ -316,12 +329,7 @@ def main():
                                  t_max=15,
                                  rng=rng)
 
-    groups = [(g["start_contact"],
-               g["end_contact"],
-               g["is_inf"])
-              for _, g in cases.groupby('index_case_id')]
-
-    print(calc_log_likelihood(groups, alpha, beta, psi, b))
+    print(calc_post_dist_all(cases, alpha, beta, b, 3))
 
     '''
 
