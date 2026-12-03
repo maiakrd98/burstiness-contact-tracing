@@ -33,9 +33,10 @@ def likelihood_integrand(u, starts, ends, is_inf, alpha, beta, psi, b):
 
     contacts : Numpy data frame
         A data frame containing the contacts of index case i, \
-        including their start and end times and whether they were infected or not. Must include the \
+        including their start and end times and whether they were \
+        infected or not. Must include the \
         columns "start_contact" and "end_contact", which must contain floats \
-        or ints, as well as the column "is_inf" 
+        or ints, as well as the column "is_inf"
 
     alpha : float
         The shape parameter of the overall population generation interval \
@@ -105,14 +106,16 @@ def likelihood_integrand(u, starts, ends, is_inf, alpha, beta, psi, b):
     with np.errstate(divide='ignore'):
         log_probs = np.where(is_inf, np.log(-np.expm1(-b*forces)), -b*forces)
 
-    log_lag_prob = -beta*u + ((1-psi)*alpha-1)*np.log(u) + (1-psi)*alpha*np.log(beta) - special.gammaln((1-psi)*alpha)
+    log_lag_prob = (-beta*u + ((1-psi)*alpha-1)*np.log(u) +
+                    (1-psi)*alpha*np.log(beta)
+                    - special.gammaln((1-psi)*alpha))
 
     integrand = np.exp(log_lag_prob + sum(log_probs))
 
     return integrand
 
 
-def calc_likelihood(groups, alpha, beta, psi, b):
+def calc_log_likelihood(groups, alpha, beta, psi, b):
     # TODO: Fix documentation
     '''
     Calculates the the likelihood function for psi, using only positive \
@@ -212,20 +215,19 @@ def calc_likelihood(groups, alpha, beta, psi, b):
             upper = min(ends[is_inf])
         else:
             upper = max(ends)
-        pts = list(set(pd.concat([starts,ends])))
+        pts = list(set(pd.concat([starts, ends])))
+        args = (starts, ends, is_inf, alpha, beta, psi, b)
         integral = integrate.quad(likelihood_integrand,
                                   0,
                                   upper,
-                                  args=(starts, ends, is_inf, alpha, beta, psi, b),
+                                  args=args,
                                   points=pts)
         int_val = integral[0]
         if not is_inf.any():
             int_val += stats.gamma.sf(upper, (1-psi)*alpha, scale=1/beta)
         log_likelihood += np.log(int_val)
 
-    likelihood = np.exp(log_likelihood)
-
-    return likelihood
+    return log_likelihood
 
 
 def calc_post_dist_pos_cases(df, alpha, beta, b, num_psi, to_print=False):
@@ -236,27 +238,24 @@ def calc_post_dist_pos_cases(df, alpha, beta, b, num_psi, to_print=False):
     groups = [(g["start_contact"],
                g["end_contact"],
                g["is_inf"])
-               for _, g in df_pos.groupby('index_case_id')]
+              for _, g in df_pos.groupby('index_case_id')]
 
     test_psi = np.linspace(0.01, 0.99, num_psi)
-    likelihoods = []
+    log_liks = []
     for i in range(len(test_psi)):
-        likelihoods.append(calc_likelihood(groups,
-                                           alpha,
-                                           beta,
-                                           test_psi[i],
-                                           b))
+        log_liks.append(calc_log_likelihood(groups,
+                                            alpha,
+                                            beta,
+                                            test_psi[i],
+                                            b))
         if to_print:
             print(str(i+1) + "/" + str(len(test_psi)) +
-                  " likelihoods calculated, likelihood = " +
-                  str(likelihoods[i]))
-    likelihood_sum = sum(likelihoods)
+                  " likelihoods calculated, log likelihood = " +
+                  str(log_liks[i]))
 
-    for i in range(len(likelihoods)):
-        likelihoods[i] = likelihoods[i]/likelihood_sum
+    posterior = np.exp(log_liks-special.logsumexp(log_liks))
 
-    return test_psi, likelihoods
-
+    return test_psi, posterior
 
 
 def calc_post_dist_all(df, alpha, beta, b, num_psi, to_print=False):
@@ -266,34 +265,31 @@ def calc_post_dist_all(df, alpha, beta, b, num_psi, to_print=False):
     groups = [(g["start_contact"],
                g["end_contact"],
                g["is_inf"])
-               for _, g in df.groupby('index_case_id')]
+              for _, g in df.groupby('index_case_id')]
 
     test_psi = np.linspace(0.01, 0.99, num_psi)
-    likelihoods = []
+    log_liks = []
     for i in range(len(test_psi)):
-        likelihoods.append(calc_likelihood(groups,
-                                           alpha,
-                                           beta,
-                                           test_psi[i],
-                                           b))
+        log_liks.append(calc_log_likelihood(groups,
+                                            alpha,
+                                            beta,
+                                            test_psi[i],
+                                            b))
         if to_print:
             print(str(i+1) + "/" + str(len(test_psi)) +
-                  " likelihoods calculated, likelihood = " +
-                  str(likelihoods[i]))
-    likelihood_sum = sum(likelihoods)
+                  " likelihoods calculated, log likelihood = " +
+                  str(log_liks[i]))
 
-    for i in range(len(likelihoods)):
-        likelihoods[i] = likelihoods[i]/likelihood_sum
+    posterior = np.exp(log_liks-special.logsumexp(log_liks))
 
-    return test_psi, likelihoods
+    return test_psi, posterior
 
 
-
-def calc_psi_est(test_psi, likelihoods):
+def calc_psi_est(test_psi, posterior):
     # TODO: add documentation
     # TODO: add input validation
 
-    psi_est = sum(test_psi*likelihoods)
+    psi_est = sum(test_psi*posterior)
 
     return psi_est
 
@@ -323,9 +319,9 @@ def main():
     groups = [(g["start_contact"],
                g["end_contact"],
                g["is_inf"])
-               for _, g in cases.groupby('index_case_id')]
+              for _, g in cases.groupby('index_case_id')]
 
-    print(calc_likelihood(groups, alpha, beta, psi, b))
+    print(calc_log_likelihood(groups, alpha, beta, psi, b))
 
     '''
 
@@ -364,6 +360,7 @@ def main():
     plt.scatter(test_psi, likelihoods_all)
     plt.show()
 '''
+
 
 if __name__ == "__main__":
     main()
