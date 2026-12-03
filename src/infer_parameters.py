@@ -1,4 +1,5 @@
 import sys
+import math
 from scipy import integrate
 from scipy import stats
 from scipy import special
@@ -7,9 +8,10 @@ import pandas as pd
 import contact_process as cp
 import infection_process as ip
 import matplotlib.pyplot as plt
+# TODO: clean up these
 
 
-def likelihood_integrand(u, contacts, alpha, beta, psi, b):
+def likelihood_integrand(u, starts, ends, is_inf, alpha, beta, psi, b):
     # TODO: update documentation
     '''
     Calculates the integrand of the likelihood function for psi, using only \
@@ -34,7 +36,6 @@ def likelihood_integrand(u, contacts, alpha, beta, psi, b):
         including their start and end times and whether they were infected or not. Must include the \
         columns "start_contact" and "end_contact", which must contain floats \
         or ints, as well as the column "is_inf" 
-    TODO: finish this
 
     alpha : float
         The shape parameter of the overall population generation interval \
@@ -61,6 +62,8 @@ def likelihood_integrand(u, contacts, alpha, beta, psi, b):
         cases.
     '''
 
+    # TODO: fix validation
+    '''
     if isinstance(u, bool) or not isinstance(u, (int, float)):
         sys.exit("Invalid input: u must be a float.")
     if not isinstance(contacts, pd.DataFrame):
@@ -78,7 +81,6 @@ def likelihood_integrand(u, contacts, alpha, beta, psi, b):
     if end_col_type != float and end_col_type != int:
         sys.exit("Invalid input: 'end_contact' column must contain floats or "
                  "ints")
-    # TODO: check for is_inf column
     if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
         sys.exit("Invalid input: alpha must be a positive number.")
     if not np.isfinite(alpha) or alpha <= 0:
@@ -95,26 +97,23 @@ def likelihood_integrand(u, contacts, alpha, beta, psi, b):
         sys.exit("Invalid input: b must be a positive number.")
     if not np.isfinite(b) or b <= 0:
         sys.exit("Invalid input: b must be a positive number.")
+    '''
 
-    # TODO: Maybe use logs here too??
+    start_values = special.gdtr(beta, psi*alpha, np.clip(starts-u, 0, None))
+    end_values = special.gdtr(beta, psi*alpha, np.clip(ends-u, 0, None))
+    forces = end_values - start_values
+    with np.errstate(divide='ignore'):
+        log_probs = np.where(is_inf, np.log(-np.expm1(-b*forces)), -b*forces)
 
-    product = 1
-    for j in range(len(contacts)):
-        start_value = special.gdtr(beta, psi*alpha, np.clip(contacts['start_contact'][j]-u, 0, None))
-        end_value = special.gdtr(beta, psi*alpha, np.clip(contacts['end_contact'][j]-u, 0, None))
-        force = end_value - start_value
-        if contacts['is_inf'][j]:
-            prob_of_data = -np.expm1(-b*force)
-        else:
-            prob_of_data = np.exp(-b*force)
-        product *= prob_of_data
+    log_lag_prob = -beta*u + ((1-psi)*alpha-1)*np.log(u) + (1-psi)*alpha*np.log(beta) - special.gammaln((1-psi)*alpha)
 
-    integrand = stats.gamma.pdf(u, a=(1-psi)*alpha, scale=1/beta)*product
+    integrand = np.exp(log_lag_prob + sum(log_probs))
 
     return integrand
 
 
-def calc_likelihood_pos_cases(df, alpha, beta, psi, b):
+def calc_likelihood(groups, alpha, beta, psi, b):
+    # TODO: Fix documentation
     '''
     Calculates the the likelihood function for psi, using only positive \
     cases. This is equal to:
@@ -166,6 +165,8 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi, b):
         N index cases.
     '''
 
+    # TODO: fix validation
+    '''
     if not isinstance(df, pd.DataFrame):
         sys.exit("Invalid input: df must be a data frame.")
     if "index_case_id" not in df.columns.values.tolist():
@@ -200,21 +201,17 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi, b):
         sys.exit("Invalid input: b must be a positive number.")
     if not np.isfinite(b) or b <= 0:
         sys.exit("Invalid input: b must be a positive number.")
+    # TODO: check that groups is nonempty
 
-    pos_cases = df[df['is_inf']].reset_index(drop=True)
-    if (len(pos_cases) == 0):
-        sys.exit("Cannot perform likelihood calculation because df contains "
-                 "no positive cases.")
+    '''
 
     log_likelihood = 0
 
-    for i in range(len(set(pos_cases['index_case_id']))):
-        cases_ind = pos_cases[pos_cases['index_case_id'] == i]
-        cases_ind = cases_ind.reset_index(drop=True)
+    for starts, ends, is_inf in groups:
         integral_value = integrate.quad(likelihood_integrand,
                                         0,
                                         np.inf,
-                                        args=(cases_ind, alpha, beta, psi, b))
+                                        args=(starts, ends, is_inf, alpha, beta, psi, b))
         log_likelihood += np.log(integral_value[0])
 
     likelihood = np.exp(log_likelihood)
@@ -224,11 +221,48 @@ def calc_likelihood_pos_cases(df, alpha, beta, psi, b):
 
 def calc_post_dist_pos_cases(df, alpha, beta, b, num_psi, to_print=False):
     # TODO: add documentation
-    # TODO: add input validation
+    # TODO: add input validation, including that df has pos cases
+    df_pos = df[df['is_inf']]
+
+    groups = [(g["start_contact"],
+               g["end_contact"],
+               g["is_inf"])
+               for _, g in df_pos.groupby('index_case_id')]
+
     test_psi = np.linspace(0.01, 0.99, num_psi)
     likelihoods = []
     for i in range(len(test_psi)):
-        likelihoods.append(calc_likelihood_pos_cases(df,
+        likelihoods.append(calc_likelihood(groups,
+                                           alpha,
+                                           beta,
+                                           test_psi[i],
+                                           b))
+        if to_print:
+            print(str(i+1) + "/" + str(len(test_psi)) +
+                  " likelihoods calculated, likelihood = " +
+                  str(likelihoods[i]))
+    likelihood_sum = sum(likelihoods)
+
+    for i in range(len(likelihoods)):
+        likelihoods[i] = likelihoods[i]/likelihood_sum
+
+    return test_psi, likelihoods
+
+
+
+def calc_post_dist_all(df, alpha, beta, b, num_psi, to_print=False):
+    # TODO: add documentation
+    # TODO: add input validation
+
+    groups = [(g["start_contact"],
+               g["end_contact"],
+               g["is_inf"])
+               for _, g in df.groupby('index_case_id')]
+
+    test_psi = np.linspace(0.01, 0.99, num_psi)
+    likelihoods = []
+    for i in range(len(test_psi)):
+        likelihoods.append(calc_likelihood(groups,
                                                      alpha,
                                                      beta,
                                                      test_psi[i],
@@ -244,137 +278,6 @@ def calc_post_dist_pos_cases(df, alpha, beta, b, num_psi, to_print=False):
 
     return test_psi, likelihoods
 
-
-def calc_likelihood_all(df, alpha, beta, psi, b):
-    '''
-    Calculates the the likelihood function for psi, using all contacts (both \
-    positive and negative). This is equal to:
-
-    product_{i=1}^N integral_0^infinity
-    [f_l(u; psi) product_{j=1}^{chi^p_i} \
-    (1-exp(-b*integral_{start_ij}^{end_ij} f_epsilon(t-u; psi) dt)) \
-    product_{j=1}^{chi^n_i} \
-    (exp(-b*integral_{start_ij}^{end_ij} f_epsilon(t-u; psi) dt))] du
-
-    where N is the number of index cases, f_l is the pdf for the lag \
-    distribution, f_epsilon is the pdf for the infectiousness distribution, \
-    b is the infectiousness tuning parameter, chi^p_i is the number of new \
-    infections caused by the ith index case, chi^n_i is the number of \
-    negative contacts that the ith index case has, start_ij is the start time \
-    of the contact between index case i and contact j, and end_ij is the end \
-    time of that contact.
-
-    Parameters
-    ----------
-
-    df : Numpy data frame
-        A nonempty data frame containing the simulated contacts and \
-        infections for N index cases. Must include the columns \
-        "index_case_id", "start_contact", "end_contact", and "is_inf". The \
-        columns "start_contact" and "end_contact" must contain floats or \
-        ints. The column "is_inf" must contain booleans indicating whether \
-        the contact was infected or not.
-
-    alpha : float
-        The shape parameter of the overall population generation interval \
-        distribution (which is assumed to be gamma distributed). Must be \
-        positive.
-
-    beta : float
-        The rate parameter of the overall population generation interval \
-        distribution. Note that beta is equal to 1/scale in the scale \
-        parameterization of the gamma distribution. Must be positive.
-
-    psi : float
-        The burstiness parameter to evaluate the likelihood for. Must be in \
-        the interval (0,1).
-
-    b : float
-        The infectiousness tuning parameter, which can be adjusted to achieve \
-        the desired reproduction number. Must be positive.
-
-    Returns
-    -------
-    likelihood : float
-        The likelihood of psi, given only data about all the contacts of \
-        N index cases.
-    '''
-
-    if not isinstance(df, pd.DataFrame):
-        sys.exit("Invalid input: df must be a data frame.")
-    if "index_case_id" not in df.columns.values.tolist():
-        sys.exit("Invalid input: df must contain column 'index_case_id'")
-    if "start_contact" not in df.columns.values.tolist():
-        sys.exit("Invalid input: df must contain column 'start_contact'")
-    if "end_contact" not in df.columns.values.tolist():
-        sys.exit("Invalid input: df must contain column 'end_contact'")
-    if "is_inf" not in df.columns.values.tolist():
-        sys.exit("Invalid input: df must contain column 'is_inf'")
-    if df['is_inf'].dtype != bool:
-        sys.exit("Invalid input: 'is_inf' column must contain booleans")
-    if df['start_contact'].dtype != float and df['start_contact'].dtype != int:
-        sys.exit("Invalid input: 'start_contact' column must contain floats "
-                 "or ints")
-    if df['end_contact'].dtype != float and df['end_contact'].dtype != int:
-        sys.exit("Invalid input: 'end_contact' column must contain floats or "
-                 "ints")
-    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
-        sys.exit("Invalid input: alpha must be a positive number.")
-    if not np.isfinite(alpha) or alpha <= 0:
-        sys.exit("Invalid input: alpha must be a positive number.")
-    if isinstance(beta, bool) or not isinstance(beta, (int, float)):
-        sys.exit("Invalid input: beta must be a positive number.")
-    if not np.isfinite(beta) or beta <= 0:
-        sys.exit("Invalid input: beta must be a positive number.")
-    if isinstance(psi, bool) or not isinstance(psi, (int, float)):
-        sys.exit("Invalid input: psi must be a number in the interval (0,1).")
-    if psi <= 0 or psi >= 1:
-        sys.exit("Invalid input: psi must be a number in the interval (0,1).")
-    if isinstance(b, bool) or not isinstance(b, (int, float)):
-        sys.exit("Invalid input: b must be a positive number.")
-    if not np.isfinite(b) or b <= 0:
-        sys.exit("Invalid input: b must be a positive number.")
-
-    if (len(df) == 0):
-        sys.exit("Cannot perform likelihood calculation because df is empty.")
-
-    log_likelihood = 0
-
-    for i in range(len(set(df['index_case_id']))):
-        cases_ind = df[df['index_case_id'] == i]
-        cases_ind = cases_ind.reset_index(drop=True)
-        integral_value = integrate.quad(likelihood_integrand,
-                                        0,
-                                        np.inf,
-                                        args=(cases_ind, alpha, beta, psi, b))
-        log_likelihood += np.log(integral_value[0])
-
-    likelihood = np.exp(log_likelihood)
-
-    return likelihood
-
-
-def calc_post_dist_all(df, alpha, beta, b, num_psi, to_print=False):
-    # TODO: add documentation
-    # TODO: add input validation
-    test_psi = np.linspace(0.01, 0.99, num_psi)
-    likelihoods = []
-    for i in range(len(test_psi)):
-        likelihoods.append(calc_likelihood_all(df,
-                                               alpha,
-                                               beta,
-                                               test_psi[i],
-                                               b))
-        if to_print:
-            print(str(i+1) + "/" + str(len(test_psi)) +
-                  " likelihoods calculated, likelihood = " +
-                  str(likelihoods[i]))
-    likelihood_sum = sum(likelihoods)
-
-    for i in range(len(likelihoods)):
-        likelihoods[i] = likelihoods[i]/likelihood_sum
-
-    return test_psi, likelihoods
 
 
 def calc_psi_est(test_psi, likelihoods):
@@ -398,7 +301,6 @@ def main():
     psi = 0.1
     b = 4
 
-'''
     cases = ip.sim_N_index_cases(N,
                                  d,
                                  lam,
@@ -408,8 +310,15 @@ def main():
                                  b,
                                  t_max=15,
                                  rng=rng)
-    print(cases)
-    print(cases[cases['is_inf']])
+
+    groups = [(g["start_contact"],
+               g["end_contact"],
+               g["is_inf"])
+               for _, g in cases.groupby('index_case_id')]
+
+    print(calc_likelihood(groups, alpha, beta, psi, b))
+
+    '''
 
     test_psi = np.linspace(0.01, 0.99, 20)
 

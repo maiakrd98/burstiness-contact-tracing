@@ -10,13 +10,10 @@ class TestLikelihoodIntegrand(unittest.TestCase):
     # TODO: add tests for neg contacts too
 
     def test_correct_for_known_value(self):
-        pos_cases_list = [[0, 0, 2, True],
-                          [0, 1, 3, True]]
-        pos_cases = pd.DataFrame(pos_cases_list,
-                                 columns=["index_case_id",
-                                          "start_contact",
-                                          "end_contact",
-                                          "is_inf"])
+        starts = pd.Series([0, 1])
+        ends = pd.Series([2, 3])
+        is_inf = pd.Series([True, True])
+
         u = 1
         alpha = 2
         beta = 3
@@ -24,7 +21,9 @@ class TestLikelihoodIntegrand(unittest.TestCase):
         b = 2
 
         integrand = ip.likelihood_integrand(u,
-                                            pos_cases,
+                                            starts,
+                                            ends,
+                                            is_inf,
                                             alpha,
                                             beta,
                                             psi,
@@ -34,14 +33,9 @@ class TestLikelihoodIntegrand(unittest.TestCase):
 
     def test_multiplication_correct(self):
         rng = np.random.default_rng(0)
-        pos_cases_list = [[0, 0, 3, True],
-                          [0, 0, 3, True],
-                          [0, 0, 3, True]]
-        cases = pd.DataFrame(pos_cases_list,
-                             columns=["index_case_id",
-                                      "start_contact",
-                                      "end_contact",
-                                      "is_inf"])
+        starts = pd.Series([0, 0, 0])
+        ends = pd.Series([3, 3, 3])
+        is_inf = pd.Series([True, True, True])
 
         for _ in range(10):
             u = rng.uniform(0, 3)
@@ -51,19 +45,25 @@ class TestLikelihoodIntegrand(unittest.TestCase):
             b = rng.uniform(0.5, 3)
 
             one_case = ip.likelihood_integrand(u,
-                                               cases.iloc[0:1],
+                                               starts[0:1],
+                                               ends[0:1],
+                                               is_inf[0:1],
                                                alpha,
                                                beta,
                                                psi,
                                                b)
             two_cases = ip.likelihood_integrand(u,
-                                                cases.iloc[0:2],
+                                                starts[0:2],
+                                                ends[0:2],
+                                                is_inf[0:2],
                                                 alpha,
                                                 beta,
                                                 psi,
                                                 b)
             three_cases = ip.likelihood_integrand(u,
-                                                  cases.iloc[0:3],
+                                                  starts[0:3],
+                                                  ends[0:3],
+                                                  is_inf[0:3],
                                                   alpha,
                                                   beta,
                                                   psi,
@@ -71,6 +71,7 @@ class TestLikelihoodIntegrand(unittest.TestCase):
 
             self.assertAlmostEqual(three_cases/two_cases, two_cases/one_case)
 
+# TODO: fix inputs for remaining tests
     def test_smaller_for_later_contacts(self):
         rng = np.random.default_rng(0)
 
@@ -110,6 +111,7 @@ class TestLikelihoodIntegrand(unittest.TestCase):
             self.assertTrue(late_integrand <= early_integrand)
 
     def test_zero_if_u_after_contacts(self):
+        # TODO: should be zero if u is after even one contact
         rng = np.random.default_rng(0)
         pos_cases_list = [[0, 0, 1.3, True],
                           [0, 2.1, 3.3, True],
