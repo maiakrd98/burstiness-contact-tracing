@@ -208,11 +208,20 @@ def calc_likelihood(groups, alpha, beta, psi, b):
     log_likelihood = 0
 
     for starts, ends, is_inf in groups:
-        integral_value = integrate.quad(likelihood_integrand,
-                                        0,
-                                        np.inf,
-                                        args=(starts, ends, is_inf, alpha, beta, psi, b))
-        log_likelihood += np.log(integral_value[0])
+        if is_inf.any():
+            upper = min(ends[is_inf])
+        else:
+            upper = max(ends)
+        pts = list(set(pd.concat([starts,ends])))
+        integral = integrate.quad(likelihood_integrand,
+                                  0,
+                                  upper,
+                                  args=(starts, ends, is_inf, alpha, beta, psi, b),
+                                  points=pts)
+        int_val = integral[0]
+        if not is_inf.any():
+            int_val += stats.gamma.sf(upper, (1-psi)*alpha, scale=1/beta)
+        log_likelihood += np.log(int_val)
 
     likelihood = np.exp(log_likelihood)
 
@@ -263,10 +272,10 @@ def calc_post_dist_all(df, alpha, beta, b, num_psi, to_print=False):
     likelihoods = []
     for i in range(len(test_psi)):
         likelihoods.append(calc_likelihood(groups,
-                                                     alpha,
-                                                     beta,
-                                                     test_psi[i],
-                                                     b))
+                                           alpha,
+                                           beta,
+                                           test_psi[i],
+                                           b))
         if to_print:
             print(str(i+1) + "/" + str(len(test_psi)) +
                   " likelihoods calculated, likelihood = " +
