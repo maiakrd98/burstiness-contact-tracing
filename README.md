@@ -18,7 +18,7 @@ Our project currently includes a contact simulation file and an infection proces
    mamba activate swe4s-proj
    ```
    
-2. To run an example simulation rule the code from the main directory of the repository:
+2. To run one index case simulation, run the code from the main directory of the repository:
 
    ```
    python src/run_simulation.py \
@@ -31,15 +31,46 @@ Our project currently includes a contact simulation file and an infection proces
     --b 2 \
     --seed 0
     ```
-    This generates contact times from our contact process software and uses the infection process code to generate infections. This command should print a date frame with the id of the patient, when they were in contact with the infected person, if they are infected, and if so for how long.
+   
+    Arguments
+    ----------
+    d : int
+        Number of simultaneous contacts of node 0.
+        This must be a positive integer.
+    lam : float
+        Turnover rate (lambda) which contacts are replaced by new contacts.
+        This must be a positive number.
+    t_max : float
+        Length of time till the simulation is stopped.
+        This must be a positive number.
+    alpha : float
+        Shape parameter of the overall generation time distribution
+   beta : float
+        Rate parameter of the overall generation time distribution
+   psi : float
+        burstiness parameter
+   b : float
+        Infectiousness tuning parameter
+   seed : int
+        Random seed for reproducibility
+   
+   
+    This generates contact times from our contact process software and uses the infection process code to generate infections. It saves a contact network animation to .../figures/contact_network.gif. Then it simulates infection outcomes and timing and prints the DataFrame to the terminal and saves an infection network animation to ../figures/infection_network.gif. 
+
+**Note: Running .... will take a lot of time**
 
 3. To run unit tests run the following code from the main directory of the repository:
 
    ```
-   python -m unittest discover -s tests/unit
+   python -m unittest tests/unit
    ```
-   This should show that 29 tests passed
+   This should show that 123 tests passed
 
-   
+4. To run functional tests...
+
+## Results
+
+When we ran it ____ found ____
+
    
    
