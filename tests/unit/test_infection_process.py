@@ -520,6 +520,22 @@ class TestCalcInfTime(unittest.TestCase):
                                  "scipy.stats frozen continuous random "
                                  "variable object.",
                                  str(cm.exception))
+    def test_no_resolvable_probability_mass(self):
+        gamma_dist = gamma(a=2, loc=1, scale=2)
+
+        with self.assertRaises(ValueError) as cm:
+            infection_process.calc_inf_time(2.0, 2.0, gamma_dist, rng=0)
+        self.assertEqual(
+            "Contact interval has no resolvable probability mass.",
+            str(cm.exception),
+        )
+
+        with self.assertRaises(ValueError) as cm:
+            infection_process.calc_inf_time(100.0, 200.0, gamma_dist, rng=0)
+        self.assertEqual(
+            "Contact interval has no resolvable probability mass.",
+            str(cm.exception),
+        )
 
 
 class TestSimOneContact(unittest.TestCase):
