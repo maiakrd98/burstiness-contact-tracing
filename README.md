@@ -1,4 +1,6 @@
-# burstiness-contact-tracing
+# Burstiness Contact Tracing
+
+Group 1: Maia Richards-Dinger, Delaney Coombes, and Gina Gersabeck
 
 ## Project Description:
 
@@ -18,23 +20,29 @@ Our project currently includes a contact simulation file and an infection proces
    mamba activate swe4s-proj
    ```
    
-2. To run one index case simulation, run the code from the main directory of the repository:
+2. To reproduce our simulation results and figure run the following code from the main directory of the repository:
 
    ```
    python src/run_simulation.py \
-    --d 6 \
-    --lam 1 \
-    --t_max 10 \
-    --alpha 2 \
-    --beta 1 \
-    --psi 0.1 \
-    --b 2 \
-    --seed 0
+    --N 100 \
+    --d 4 \
+    --lam 2 \
+    --t_max 20 \
+    --alpha 2.39 \
+    --beta 0.336 \
+    --R 6 \
+    --psi_list 0.1 0.5 0.9 \
+    --seed 3141592 \
+    --n_psi 50 \
+    --max_b 10 \
+    --num_b 100
     ```
    
     Arguments
     ----------
-    d : int
+
+   N: ..
+   d : int
         Number of simultaneous contacts of node 0.
         This must be a positive integer.
     lam : float
@@ -55,22 +63,62 @@ Our project currently includes a contact simulation file and an infection proces
         Random seed for reproducibility
    
    
-    This generates contact times from our contact process software and uses the infection process code to generate infections. It saves a contact network animation to .../figures/contact_network.gif. Then it simulates infection outcomes and timing and prints the DataFrame to the terminal and saves an infection network animation to ../figures/infection_network.gif. 
+    This generates contact times from our contact process software and uses the infection process code to generate infections. It saves a contact network animation to .../figures/contact_network.gif. Then it simulates infection outcomes and timing, and saves an infection network animation to ../figures/infection_network.gif. Then it calculates the posterior distribution for each psi value and uses that to infer the mean psi estimated psi value using the simulated contact tracing data once with only contacts that lead to infection and once using all contacts. 
 
-**Note: Running .... will take a lot of time**
+## Testing
 
-3. To run unit tests run the following code from the main directory of the repository:
+Unit tests, functional tests, and pycodestyle are automatically run using continuous integration when there is a push or pull request. 
+
+1. To run unit tests run the following code from the main directory of the repository:
 
    ```
    python -m unittest tests/unit
    ```
    This should show that 123 tests passed
 
-4. To run functional tests...
+2. To run functional tests run the following code from the main directory of the repository:
+
+   ```
+   bash tests/func/test_run_simulation.sh
+   ```
 
 ## Results
 
-When we ran it ____ found ____
+When running the simulation above the following figures were created:
 
-   
-   
+Contact Network GIF: 
+![Contact Network gif](figures/contact_network.gif)
+
+Infection Network GIF for psi = 0.1, 0.5, and 0.9
+![Infection Network for psi=0.1 gif](figures/infection_network_psi=0.1.gif)
+![Infection Network for psi=0.5 gif](figures/infection_network_psi=0.5.gif)
+![Infection Network for psi=0.9 gif](figures/infection_network_psi=0.9.gif)
+
+Infection time histograms for each psi value:
+![Infection time histogram psi = 0.1](figures/inf_time_histogram_psi=0.1.png)
+![Infection time histogram psi = 0.5](figures/inf_time_histogram_psi=0.5.png)
+![Infection time histogram psi = 0.9](figures/inf_time_histogram_psi=0.9.png)
+
+Infection times by inference case for each psi value:
+![Infection times by inference case psi =0.1](figures/inf_time_by_case_psi=0.1.png)
+![Infection times by inference case psi =0.5](figures/inf_time_by_case_psi=0.5.png)
+![Infection times by inference case psi =0.9](figures/inf_time_by_case_psi=0.9.png)
+
+Finding the infection tuning parameter for each psi value:
+![Infection tuning parameter psi=0.1](figures/b_vs_R_psi=0.1.png)
+![Infection tuning parameter psi=0.5](figures/b_vs_R_psi=0.5.png)
+![Infection tuning parameter psi=0.9](figures/b_vs_R_psi=0.9.png)
+
+Estimated psi value using only contacts that resulted in infection (positive contacts)
+![Positive contacts_psi=0.1](figures/pos_contacts_psi_posterior_dist_psi=0.1.png)
+![Positive contacts_psi=0.5](figures/pos_contacts_psi_posterior_dist_psi=0.5.png)
+![Positive contacts_psi=0.9](figures/pos_contacts_psi_posterior_dist_psi=0.9.png)
+
+Estimated psi value using all contacts
+![All contacts psi = 0.1](figures/all_contacts_psi_posterior_dist_psi=0.1.png)
+![All contacts psi = 0.5](figures/all_contacts_psi_posterior_dist_psi=0.5.png)
+![All contacts psi = 0.9](figures/all_contacts_psi_posterior_dist_psi=0.9.png)
+
+
+In this project we addressed the following question: How can we use contact tracing, including contacts that don’t result in an infection, to better understand the burstiness of infectious disease? 
+We found that the infection time histograms roughly match the gamma distribution, and the infection times are more bunched with burstier infections which was is the expected behavior for "burstier" infections. Additionally, inferences and predictions of burstiness are improved when all contacts are examined, instead of just positive contacts that lead to infections. Inference performs best for higher psi values for the cases that we tried.
