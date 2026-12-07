@@ -57,7 +57,7 @@ Our project currently includes a contact simulation file and an infection proces
 | `--seed` | `int` | Random seed for reproducibility. |
    
    
-    This generates contact times from our contact process software and uses the infection process code to generate infections. It saves a contact network animation to .../figures/contact_network.gif. Then it simulates infection outcomes and timing, and saves an infection network animation to ../figures/infection_network.gif. Then it calculates the posterior distribution for each psi value and uses that to infer the mean psi estimated psi value using the simulated contact tracing data once with only contacts that lead to infection and once using all contacts. 
+This generates contact times from our contact process software and uses the infection process code to generate infections. It saves a contact network animation to .../figures/contact_network.gif. Then it simulates infection outcomes and timing, and saves an infection network animation to ../figures/infection_network.gif. Then it calculates the posterior distribution for each psi value and uses that to infer the mean psi estimated psi value using the simulated contact tracing data once with only contacts that lead to infection and once using all contacts. 
 
 ## Testing
 
@@ -112,6 +112,7 @@ When running the simulation above the following figures were created:
 | psi = 0.1 | psi = 0.5 | psi = 0.9 |
 | :---: | :---: | :---: |
 | <img src="figures/all_contacts_psi_posterior_dist_psi=0.1.png" alt="All contacts psi = 0.1" width="100%" /> | <img src="figures/all_contacts_psi_posterior_dist_psi=0.5.png" alt="All contacts psi = 0.5" width="100%" /> | <img src="figures/all_contacts_psi_posterior_dist_psi=0.9.png" alt="All contacts psi = 0.9" width="100%" /> |
+
 
 In this project we addressed the following question: How can we use contact tracing, including contacts that don’t result in an infection, to better understand the burstiness of infectious disease? 
 We found that the infection time histograms roughly match the gamma distribution, and the infection times are more bunched with burstier infections which was is the expected behavior for "burstier" infections. Additionally, inferences and predictions of burstiness are improved when all contacts are examined, instead of just positive contacts that lead to infections. Inference performs best for higher psi values for the cases that we tried.
