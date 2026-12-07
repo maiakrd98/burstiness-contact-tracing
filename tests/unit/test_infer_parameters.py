@@ -1156,25 +1156,66 @@ class TestCalcLogLikelihood(unittest.TestCase):
                                  "number.",
                                  str(cm.exception))
 
-# TODO: test calc_posterior_dist_pos_cases - test outputs <1 ??
-# TODO: test calc_posterior_dist_all
-# TODO: test calc_psi_est
-# TODO: add test for no positive contacts (for what function??)
 
-'''
-    def test_no_pos_cases_one_index(self):
-        # TODO: is this necessary??? move to posterior tests??
+class TestCalcPostDistPosCases(unittest.TestCase):
+
+    def test_sum_is_one(self):
         rng = np.random.default_rng(0)
-        cases_list_no_pos_cases = [[0, 1.2, 1.3, False],
-                                   [0, 3.2, 4.2, False],
-                                   [1, 3.1, 5.2, True],
-                                   [1, 3.2, 3.9, False],
-                                   [1, 4.1, 5.7, True]]
-        df_no_pos_cases = pd.DataFrame(cases_list_no_pos_cases,
-                                       columns=["index_case_id",
-                                                "start_contact",
-                                                "end_contact",
-                                                "is_inf"])
+        cases_list = [[0, 0, 1.3, False],
+                      [0, 3.2, 4.2, True],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, False]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+
+        for _ in range(20):
+            alpha = rng.uniform(1, 5)
+            beta = rng.uniform(1, 5)
+            b = rng.uniform(0.5, 3)
+            n_psi = int(rng.integers(2, 20))
+
+            _, post = ip.calc_post_dist_pos_cases(df, alpha, beta, b, n_psi)
+
+            self.assertAlmostEqual(sum(post), 1)
+
+    def test_correct_number_of_psi(self):
+        rng = np.random.default_rng(0)
+        cases_list = [[0, 0, 1.3, False],
+                      [0, 3.2, 4.2, True],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, False]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+
+        for _ in range(20):
+            alph = rng.uniform(1, 5)
+            beta = rng.uniform(1, 5)
+            b = rng.uniform(0.5, 3)
+            n_psi = int(rng.integers(2, 20))
+
+            t_psi, post = ip.calc_post_dist_pos_cases(df, alph, beta, b, n_psi)
+
+            self.assertEqual(len(t_psi), n_psi)
+            self.assertEqual(len(post), n_psi)
+
+    def test_no_pos_contacts_one_index(self):
+        rng = np.random.default_rng(0)
+        cases_list_no_pos = [[0, 1.2, 1.3, False],
+                             [0, 3.2, 4.2, False],
+                             [1, 3.1, 5.2, True],
+                             [1, 3.2, 3.9, False],
+                             [1, 4.1, 5.7, True]]
+        df_no_pos = pd.DataFrame(cases_list_no_pos,
+                                 columns=["index_case_id",
+                                          "start_contact",
+                                          "end_contact",
+                                          "is_inf"])
         cases_list = [[1, 3.1, 5.2, True],
                       [1, 3.2, 3.9, False],
                       [1, 4.1, 5.7, True]]
@@ -1187,20 +1228,633 @@ class TestCalcLogLikelihood(unittest.TestCase):
         for _ in range(10):
             alpha = rng.uniform(1, 5)
             beta = rng.uniform(1, 5)
-            psi = rng.uniform(0.01, 0.99)
             b = rng.uniform(0.5, 3)
-            likelihood_no_pos = ip.calc_likelihood_pos_cases(df_no_pos_cases,
-                                                             alpha,
-                                                             beta,
-                                                             psi,
-                                                             b)
-            likelihood = ip.calc_likelihood_pos_cases(df,
-                                                      alpha,
-                                                      beta,
-                                                      psi,
-                                                      b)
-            self.assertAlmostEqual(likelihood_no_pos, likelihood)
-'''
+            n_psi = int(rng.integers(2, 20))
+            _, post_no_pos = ip.calc_post_dist_pos_cases(df_no_pos,
+                                                         alpha,
+                                                         beta,
+                                                         b,
+                                                         n_psi)
+            _, post = ip.calc_post_dist_pos_cases(df,
+                                                  alpha,
+                                                  beta,
+                                                  b,
+                                                  n_psi)
+            self.assertTrue(np.array_equal(post_no_pos, post))
+
+    def test_same_for_diff_neg_contacts(self):
+        rng = np.random.default_rng(0)
+        cases_list_1 = [[0, 1.2, 1.3, False],
+                        [0, 3.2, 4.2, False],
+                        [1, 3.1, 5.2, True],
+                        [1, 3.2, 3.9, False],
+                        [1, 4.1, 5.7, True]]
+        df_1 = pd.DataFrame(cases_list_1,
+                            columns=["index_case_id",
+                                     "start_contact",
+                                     "end_contact",
+                                     "is_inf"])
+        cases_list_2 = [[0, 1.7, 1.9, False],
+                        [0, 0.8, 4.1, False],
+                        [1, 3.1, 5.2, True],
+                        [1, 2.1, 3.7, False],
+                        [1, 4.1, 5.7, True]]
+        df_2 = pd.DataFrame(cases_list_2,
+                            columns=["index_case_id",
+                                     "start_contact",
+                                     "end_contact",
+                                     "is_inf"])
+
+        for _ in range(10):
+            alph = rng.uniform(1, 5)
+            beta = rng.uniform(1, 5)
+            b = rng.uniform(0.5, 3)
+            n_psi = int(rng.integers(2, 20))
+            _, post_1 = ip.calc_post_dist_pos_cases(df_1, alph, beta, b, n_psi)
+            _, post_2 = ip.calc_post_dist_pos_cases(df_2, alph, beta, b, n_psi)
+
+            self.assertTrue(np.array_equal(post_1, post_2))
+
+    def test_bad_df(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, True]]
+
+        alpha = 2
+        beta = 3
+        b = 2
+        n_psi = 5
+
+        with self.subTest("not data frame"):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_pos_cases([1, 2, 3],
+                                            alpha,
+                                            beta,
+                                            b,
+                                            n_psi)
+            self.assertEqual("Invalid input: df must be a data frame.",
+                             str(cm.exception))
+
+        with self.subTest("no id column"):
+            df_no_id = pd.DataFrame(cases_list,
+                                    columns=["hi",
+                                             "start_contact",
+                                             "end_contact",
+                                             "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_pos_cases(df_no_id,
+                                            alpha,
+                                            beta,
+                                            b,
+                                            n_psi)
+            self.assertEqual("Invalid input: df must contain column "
+                             "'index_case_id'",
+                             str(cm.exception))
+
+        with self.subTest("no start column"):
+            df_no_start = pd.DataFrame(cases_list,
+                                       columns=["index_case_id",
+                                                "hi",
+                                                "end_contact",
+                                                "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_pos_cases(df_no_start,
+                                            alpha,
+                                            beta,
+                                            b,
+                                            n_psi)
+            self.assertEqual("Invalid input: df must contain column "
+                             "'start_contact'",
+                             str(cm.exception))
+
+        with self.subTest("no end column"):
+            df_no_end = pd.DataFrame(cases_list,
+                                     columns=["index_case_id",
+                                              "start_contact",
+                                              "hi",
+                                              "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_pos_cases(df_no_end,
+                                            alpha,
+                                            beta,
+                                            b,
+                                            n_psi)
+            self.assertEqual("Invalid input: df must contain column "
+                             "'end_contact'",
+                             str(cm.exception))
+
+        with self.subTest("no is_inf column"):
+            df_no_inf = pd.DataFrame(cases_list,
+                                     columns=["index_case_id",
+                                              "start_contact",
+                                              "end_contact",
+                                              "hi"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_pos_cases(df_no_inf,
+                                            alpha,
+                                            beta,
+                                            b,
+                                            n_psi)
+            self.assertEqual("Invalid input: df must contain column "
+                             "'is_inf'",
+                             str(cm.exception))
+
+        with self.subTest("bad is_inf column"):
+            cases_list = [[0, 0, 1.3, "hi"]]
+            df_bad_inf = pd.DataFrame(cases_list,
+                                      columns=["index_case_id",
+                                               "start_contact",
+                                               "end_contact",
+                                               "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_pos_cases(df_bad_inf,
+                                            alpha,
+                                            beta,
+                                            b,
+                                            n_psi)
+            self.assertEqual("Invalid input: 'is_inf' column must contain "
+                             "booleans",
+                             str(cm.exception))
+
+        with self.subTest("bad start column"):
+            cases_list = [[0, "hi", 1.3, True]]
+            df_bad_start = pd.DataFrame(cases_list,
+                                        columns=["index_case_id",
+                                                 "start_contact",
+                                                 "end_contact",
+                                                 "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_pos_cases(df_bad_start,
+                                            alpha,
+                                            beta,
+                                            b,
+                                            n_psi)
+            self.assertEqual("Invalid input: 'start_contact' column must "
+                             "contain floats or ints",
+                             str(cm.exception))
+
+        with self.subTest("bad end column"):
+            cases_list = [[0, 0, "hi", True]]
+            df_bad_end = pd.DataFrame(cases_list,
+                                      columns=["index_case_id",
+                                               "start_contact",
+                                               "end_contact",
+                                               "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_pos_cases(df_bad_end,
+                                            alpha,
+                                            beta,
+                                            b,
+                                            n_psi)
+            self.assertEqual("Invalid input: 'end_contact' column must "
+                             "contain floats or ints",
+                             str(cm.exception))
+
+        with self.subTest("no pos cases"):
+            cases_list = [[0, 0, 3, False],
+                          [1, 1.1, 4, False],
+                          [1, 2, 3, False]]
+            df_no_pos = pd.DataFrame(cases_list,
+                                     columns=["index_case_id",
+                                              "start_contact",
+                                              "end_contact",
+                                              "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_pos_cases(df_no_pos,
+                                            alpha,
+                                            beta,
+                                            b,
+                                            n_psi)
+            self.assertEqual("Cannot calculate likelihood because df has no "
+                             "positive cases.",
+                             str(cm.exception))
+
+    def test_bad_alpha(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+        beta = 3
+        b = 2
+        n_psi = 5
+        for bad_alpha in [[1, 2, 3], False, "hi", -0.5, 0]:
+            with self.subTest(alpha=bad_alpha):
+                with self.assertRaises(SystemExit) as cm:
+                    ip.calc_post_dist_pos_cases(df, bad_alpha, beta, b, n_psi)
+                self.assertEqual("Invalid input: alpha must be a positive "
+                                 "number.",
+                                 str(cm.exception))
+
+    def test_bad_beta(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+        alpha = 2
+        b = 2
+        n_psi = 5
+        for bad_beta in [[1, 2, 3], False, "hi", -0.5, 0]:
+            with self.subTest(beta=bad_beta):
+                with self.assertRaises(SystemExit) as cm:
+                    ip.calc_post_dist_pos_cases(df, alpha, bad_beta, b, n_psi)
+                self.assertEqual("Invalid input: beta must be a positive "
+                                 "number.",
+                                 str(cm.exception))
+
+    def test_bad_b(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+        alpha = 2
+        beta = 3
+        n_psi = 5
+        for bad_b in [[1, 2, 3], False, "hi", -0.5, 0]:
+            with self.subTest(b=bad_b):
+                with self.assertRaises(SystemExit) as cm:
+                    ip.calc_post_dist_pos_cases(df, alpha, beta, bad_b, n_psi)
+                self.assertEqual("Invalid input: b must be a positive "
+                                 "number.",
+                                 str(cm.exception))
+
+    def test_bad_num_psi(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+        alpha = 2
+        beta = 3
+        b = 2
+        for bad_n_psi in [[1, 2, 3], False, 2.5, "hi", -0.5, 0]:
+            with self.subTest(n_psi=bad_n_psi):
+                with self.assertRaises(SystemExit) as cm:
+                    ip.calc_post_dist_pos_cases(df, alpha, beta, b, bad_n_psi)
+                self.assertEqual("Invalid input: num_psi must be a positive "
+                                 "integer.",
+                                 str(cm.exception))
+
+    def test_bad_to_print(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+        alpha = 2
+        beta = 3
+        b = 2
+        n_psi = 5
+        for bad_to_print in [[1, 2, 3], 3, 2.5, "hi", -0.5, 0]:
+            with self.subTest(to_print=bad_to_print):
+                with self.assertRaises(SystemExit) as cm:
+                    ip.calc_post_dist_pos_cases(df,
+                                                alpha,
+                                                beta,
+                                                b,
+                                                n_psi,
+                                                to_print=bad_to_print)
+                self.assertEqual("Invalid input: to_print must be a boolean.",
+                                 str(cm.exception))
+
+
+class TestCalcPostDistAll(unittest.TestCase):
+
+    def test_sum_is_one(self):
+        rng = np.random.default_rng(0)
+        cases_list = [[0, 0, 1.3, False],
+                      [0, 3.2, 4.2, True],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, False]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+
+        for _ in range(20):
+            alpha = rng.uniform(1, 5)
+            beta = rng.uniform(1, 5)
+            b = rng.uniform(0.5, 3)
+            n_psi = int(rng.integers(2, 20))
+
+            _, post = ip.calc_post_dist_all(df, alpha, beta, b, n_psi)
+
+            self.assertAlmostEqual(sum(post), 1)
+
+    def test_correct_number_of_psi(self):
+        rng = np.random.default_rng(0)
+        cases_list = [[0, 0, 1.3, False],
+                      [0, 3.2, 4.2, True],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, False]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+
+        for _ in range(20):
+            alph = rng.uniform(1, 5)
+            beta = rng.uniform(1, 5)
+            b = rng.uniform(0.5, 3)
+            n_psi = int(rng.integers(2, 20))
+
+            t_psi, post = ip.calc_post_dist_all(df, alph, beta, b, n_psi)
+
+            self.assertEqual(len(t_psi), n_psi)
+            self.assertEqual(len(post), n_psi)
+
+    # TODO: one more test????
+    def test_bad_df(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, True]]
+
+        alpha = 2
+        beta = 3
+        b = 2
+        n_psi = 5
+
+        with self.subTest("not data frame"):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_all([1, 2, 3],
+                                      alpha,
+                                      beta,
+                                      b,
+                                      n_psi)
+            self.assertEqual("Invalid input: df must be a data frame.",
+                             str(cm.exception))
+
+        with self.subTest("no id column"):
+            df_no_id = pd.DataFrame(cases_list,
+                                    columns=["hi",
+                                             "start_contact",
+                                             "end_contact",
+                                             "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_all(df_no_id,
+                                      alpha,
+                                      beta,
+                                      b,
+                                      n_psi)
+            self.assertEqual("Invalid input: df must contain column "
+                             "'index_case_id'",
+                             str(cm.exception))
+
+        with self.subTest("no start column"):
+            df_no_start = pd.DataFrame(cases_list,
+                                       columns=["index_case_id",
+                                                "hi",
+                                                "end_contact",
+                                                "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_all(df_no_start,
+                                      alpha,
+                                      beta,
+                                      b,
+                                      n_psi)
+            self.assertEqual("Invalid input: df must contain column "
+                             "'start_contact'",
+                             str(cm.exception))
+
+        with self.subTest("no end column"):
+            df_no_end = pd.DataFrame(cases_list,
+                                     columns=["index_case_id",
+                                              "start_contact",
+                                              "hi",
+                                              "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_all(df_no_end,
+                                      alpha,
+                                      beta,
+                                      b,
+                                      n_psi)
+            self.assertEqual("Invalid input: df must contain column "
+                             "'end_contact'",
+                             str(cm.exception))
+
+        with self.subTest("no is_inf column"):
+            df_no_inf = pd.DataFrame(cases_list,
+                                     columns=["index_case_id",
+                                              "start_contact",
+                                              "end_contact",
+                                              "hi"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_all(df_no_inf,
+                                      alpha,
+                                      beta,
+                                      b,
+                                      n_psi)
+            self.assertEqual("Invalid input: df must contain column "
+                             "'is_inf'",
+                             str(cm.exception))
+
+        with self.subTest("bad is_inf column"):
+            cases_list = [[0, 0, 1.3, "hi"]]
+            df_bad_inf = pd.DataFrame(cases_list,
+                                      columns=["index_case_id",
+                                               "start_contact",
+                                               "end_contact",
+                                               "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_all(df_bad_inf,
+                                      alpha,
+                                      beta,
+                                      b,
+                                      n_psi)
+            self.assertEqual("Invalid input: 'is_inf' column must contain "
+                             "booleans",
+                             str(cm.exception))
+
+        with self.subTest("bad start column"):
+            cases_list = [[0, "hi", 1.3, True]]
+            df_bad_start = pd.DataFrame(cases_list,
+                                        columns=["index_case_id",
+                                                 "start_contact",
+                                                 "end_contact",
+                                                 "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_all(df_bad_start,
+                                      alpha,
+                                      beta,
+                                      b,
+                                      n_psi)
+            self.assertEqual("Invalid input: 'start_contact' column must "
+                             "contain floats or ints",
+                             str(cm.exception))
+
+        with self.subTest("bad end column"):
+            cases_list = [[0, 0, "hi", True]]
+            df_bad_end = pd.DataFrame(cases_list,
+                                      columns=["index_case_id",
+                                               "start_contact",
+                                               "end_contact",
+                                               "is_inf"])
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_post_dist_all(df_bad_end,
+                                      alpha,
+                                      beta,
+                                      b,
+                                      n_psi)
+            self.assertEqual("Invalid input: 'end_contact' column must "
+                             "contain floats or ints",
+                             str(cm.exception))
+
+    def test_bad_alpha(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+        beta = 3
+        b = 2
+        n_psi = 5
+        for bad_alpha in [[1, 2, 3], False, "hi", -0.5, 0]:
+            with self.subTest(alpha=bad_alpha):
+                with self.assertRaises(SystemExit) as cm:
+                    ip.calc_post_dist_all(df, bad_alpha, beta, b, n_psi)
+                self.assertEqual("Invalid input: alpha must be a positive "
+                                 "number.",
+                                 str(cm.exception))
+
+    def test_bad_beta(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+        alpha = 2
+        b = 2
+        n_psi = 5
+        for bad_beta in [[1, 2, 3], False, "hi", -0.5, 0]:
+            with self.subTest(beta=bad_beta):
+                with self.assertRaises(SystemExit) as cm:
+                    ip.calc_post_dist_all(df, alpha, bad_beta, b, n_psi)
+                self.assertEqual("Invalid input: beta must be a positive "
+                                 "number.",
+                                 str(cm.exception))
+
+    def test_bad_b(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+        alpha = 2
+        beta = 3
+        n_psi = 5
+        for bad_b in [[1, 2, 3], False, "hi", -0.5, 0]:
+            with self.subTest(b=bad_b):
+                with self.assertRaises(SystemExit) as cm:
+                    ip.calc_post_dist_all(df, alpha, beta, bad_b, n_psi)
+                self.assertEqual("Invalid input: b must be a positive "
+                                 "number.",
+                                 str(cm.exception))
+
+    def test_bad_num_psi(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+        alpha = 2
+        beta = 3
+        b = 2
+        for bad_n_psi in [[1, 2, 3], False, 2.5, "hi", -0.5, 0]:
+            with self.subTest(n_psi=bad_n_psi):
+                with self.assertRaises(SystemExit) as cm:
+                    ip.calc_post_dist_all(df, alpha, beta, b, bad_n_psi)
+                self.assertEqual("Invalid input: num_psi must be a positive "
+                                 "integer.",
+                                 str(cm.exception))
+
+    def test_bad_to_print(self):
+        cases_list = [[0, 0, 1.3, True],
+                      [0, 2.1, 3.3, False],
+                      [1, 3.1, 5.2, True],
+                      [1, 4.1, 5.7, True]]
+        df = pd.DataFrame(cases_list,
+                          columns=["index_case_id",
+                                   "start_contact",
+                                   "end_contact",
+                                   "is_inf"])
+        alpha = 2
+        beta = 3
+        b = 2
+        n_psi = 5
+        for bad_to_print in [[1, 2, 3], 3, 2.5, "hi", -0.5, 0]:
+            with self.subTest(to_print=bad_to_print):
+                with self.assertRaises(SystemExit) as cm:
+                    ip.calc_post_dist_all(df,
+                                          alpha,
+                                          beta,
+                                          b,
+                                          n_psi,
+                                          to_print=bad_to_print)
+                self.assertEqual("Invalid input: to_print must be a boolean.",
+                                 str(cm.exception))
+
+
+class TestCalcPsiEst(unittest.TestCase):
+
+    def test_correct_for_simple_case(self):
+        test_psi = np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1])
+        posterior = np.array([0, 0.04, 0.05, 0.15, 0.16,
+                              0.2, 0.2, 0.15, 0.05, 0])
+
+        expected = 0.588
+        psi_est = ip.calc_psi_est(test_psi, posterior)
+
+        self.assertAlmostEqual(expected, psi_est)
+
+    # def test_result_is_in_correct_range(self):
+
+    # def test_bad_test_psi(self):
+
+    # def test_bad_posterior(self):
+
+# TODO: finish calc_psi_est
 
 
 if __name__ == "__main__":
