@@ -130,7 +130,7 @@ run test_N_negative python src/run_simulation.py \
 assert_exit_code 1
 assert_in_stderr "Invalid input: N must be a positive integer"
 
-run test_N_negative python src/run_simulation.py \
+run test_d_negative python src/run_simulation.py \
     --N 10 \
     --d -1 \
     --lam 2 \
