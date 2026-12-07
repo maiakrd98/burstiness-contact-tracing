@@ -49,7 +49,9 @@ def likelihood_integrand(u, starts, ends, is_inf, alpha, beta, psi, b):
         A one dimentional numpy array containing the end times of the \
         relevant contacts of index case i (either all contacts or only \
         positive contacts depending on which method you are using). Must be \
-        nonempty, contain floats, and be the same length as starts and is_inf.
+        nonempty, contain floats, and be the same length as starts and \
+        is_inf. Each element of ends must be greater than or equal to the \
+        corresponding element of starts.
 
     is_inf : numpy array
         A one dimentional numpy array containing the infection status of the \
@@ -110,6 +112,9 @@ def likelihood_integrand(u, starts, ends, is_inf, alpha, beta, psi, b):
     if not (len(starts) == len(ends) == len(is_inf)):
         sys.exit("Invalid input: starts, ends, and is_inf must all be the "
                  "same length.")
+    if any(starts > ends):
+        sys.exit("Invalid input: At least one element of ends is less than "
+                 "the corresponding element of starts, which is not allowed.")
     if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
         sys.exit("Invalid input: alpha must be a positive number.")
     if not np.isfinite(alpha) or alpha <= 0:
@@ -546,14 +551,15 @@ def main():
                                  rng=rng)
 
     starts = np.array([1, 2])
-    ends = np.array([3, 3])
+    ends = np.array([3, 1])
     is_inf = np.array([True, False])
+    print(likelihood_integrand(1, starts, ends, is_inf, alpha, beta, psi, b))
     groups = [(g["start_contact"].to_numpy(float),
                g["end_contact"].to_numpy(float),
                g["is_inf"].to_numpy(bool))
               for _, g in cases.groupby('index_case_id')]
 
-    print(calc_log_likelihood(groups, alpha, beta, psi, b))
+    # print(calc_log_likelihood(groups, alpha, beta, psi, b))
 
 
 if __name__ == "__main__":
