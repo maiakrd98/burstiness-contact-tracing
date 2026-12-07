@@ -212,13 +212,19 @@ def calc_inf_time(start_t, end_t, gi_dist, rng=None):
 
     rng = np.random.default_rng(rng)
 
-    while True:
-        inf_time_proposal = gi_dist.rvs(size=1, random_state=rng)
-        if (inf_time_proposal >= start_t and inf_time_proposal <= end_t):
-            break
+    lower = gi_dist.cdf(start_t)
+    upper = gi_dist.cdf(end_t)
 
-    inf_time = inf_time_proposal[0]
-    return inf_time
+    if not np.isfinite(lower + upper) or upper <= lower:
+        raise ValueError(
+            "Contact interval has no resolvable probability mass."
+        )
+
+    u = rng.uniform(lower, upper)
+
+    inf_time = gi_dist.ppf(u)
+
+    return float(inf_time)
 
 
 def sim_one_contact(start_t, end_t, gi_dist, b, rng=None):
@@ -365,13 +371,13 @@ def sim_one_index_case(df, alpha, beta, psi, b, rng=None):
     inf_time_list = []
 
     for i in range(len(df)):
-        is_inf, inf_time = sim_one_contact(df.start_contact[i],
-                                           df.end_contact[i],
-                                           gi_dist,
-                                           b,
-                                           rng)
+        is_inf, time = sim_one_contact(df.start_contact[i],
+                                       df.end_contact[i],
+                                       gi_dist,
+                                       b,
+                                       rng)
         is_inf_list.append(is_inf)
-        inf_time_list.append(inf_time)
+        inf_time_list.append(float('nan') if time is None else float(time))
 
     new_df['is_inf'] = is_inf_list
     new_df['inf_time'] = inf_time_list

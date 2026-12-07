@@ -1,4 +1,5 @@
 import numpy as np
+from scipy import stats
 import networkx as nx
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, PillowWriter
@@ -6,15 +7,15 @@ from matplotlib.lines import Line2D
 
 
 def animate_contact_network(df, filename="contact_network.gif", fps=2):
-    """Creates a GIF animation of node 0's contact network, and there is one
+    """Creates a GIF animation of node 0's contact network, and there is one \
     frame per turnover that occurs
 
     Parameters
     ----------
     df : pandas.DataFrame
-        The output of contact_simulation(columns id,
-                                         start_contact, end_contact)
-    filemane : str
+        The output of contact_simulation \
+        (columns: id, start_contact, end_contact)
+    filename : str
         Output GIF path
     fps : float
         Frames shown per second
@@ -93,16 +94,16 @@ def animate_contact_network(df, filename="contact_network.gif", fps=2):
 
 
 def animate_infection_network(df, filename="infection_network.gif", fps=2):
-    """Creates a GIF animation of node 0's infection spreading through
-    its contact network, and there is one frame every turnover and at
+    """Creates a GIF animation of node 0's infection spreading through \
+    its contact network, and there is one frame every turnover and at \
     every infection time. Nodes are green if healthy and red if infected.
 
     Parameters
     ----------
     df : pandas.DataFrame
-        The output of contact_simulation(
-            columns id, start_contact, end_contact, is_inf, inf_time)
-    filemane : str
+        The output of contact_simulation \
+        (columns: id, start_contact, end_contact, is_inf, inf_time)
+    filename : str
         Output GIF path
     fps : float
         Frames shown per second
@@ -174,4 +175,114 @@ def animate_infection_network(df, filename="infection_network.gif", fps=2):
     anim = FuncAnimation(fig, draw, frames=len(frames), interval=1000 / fps)
     anim.save(filename, writer=PillowWriter(fps=fps))
     plt.close(fig)
+    return filename
+
+
+def plot_b_vs_R(b_vals, R_vals, R=None, b=None, filename='b_vs_R.png'):
+    # TODO: add documentation
+    plt.scatter(b_vals, R_vals)
+    plt.xlabel('Infectiousness tuning parameter (b)')
+    plt.ylabel('Reproduction number (R)')
+    if (R is not None) and (b is not None):
+        plt.vlines(x=b, ymin=0, ymax=R, linestyle='--', color='k', alpha=0.3)
+        plt.hlines(y=R, xmin=0, xmax=b, linestyle='--', color='k', alpha=0.3)
+        plt.scatter(b, R, color='red')
+    plt.savefig(filename)
+    plt.close()
+
+    return filename
+
+
+def plot_inf_time_hist(df, alpha=None, beta=None, filename="inf_hist.png"):
+    # TODO: Update documentation
+    """Creates a histogram of infection times.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        The output of sim_N_index_cases (columns: index_case_id, contact_id, \
+        start_contact, end_contact, is_inf, inf_time)
+    filename : str
+        Path to save histogram plot to
+    """
+
+    plt.hist(df['inf_time'], bins=20, color='skyblue', density=True)
+
+    if (alpha is not None) and (beta is not None):
+        x_vals = np.linspace(0, max(df['end_contact']), 100)
+        gamma_vals = stats.gamma.pdf(x_vals, a=alpha, scale=1/beta)
+        plt.plot(x_vals, gamma_vals, color='tab:blue')
+    plt.xlabel('Infection time')
+    plt.ylabel('Density')
+    plt.title('Infection time histogram')
+    plt.savefig(filename)
+    plt.close()
+    # TODO: legend?
+
+    return filename
+
+
+def plot_inf_time_by_case(df, filename="inf_time_by_case.png"):
+    # TODO: Update documentation
+    """Creates a histogram of infection times, colored by index case.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        The output of sim_N_index_cases (columns: index_case_id, contact_id, \
+        start_contact, end_contact, is_inf, inf_time)
+    filename : str
+        Path to save histogram plot to
+    """
+    pos_df = df[df['is_inf']]
+    N = len(set(pos_df['index_case_id']))
+    i_vals = []
+    for i in range(N):
+        if N > 10:
+            if i % int(N/10) == 0:
+                plt.axhline(y=i, color='black', alpha=0.3)
+                i_vals.append(i)
+        else:
+            plt.axhline(y=i, color='black', alpha=0.3)
+            i_vals.append(i)
+    pos_df_filt = pos_df[pos_df['index_case_id'].isin(i_vals)]
+    plt.scatter(pos_df_filt['inf_time'], pos_df_filt['index_case_id'])
+    plt.yticks(i_vals)
+
+    plt.xlabel('Infection time')
+    plt.ylabel('Index case')
+    plt.title('Infection times by index case')
+    plt.savefig(filename)
+    plt.close()
+
+    return filename
+
+
+def plot_posterior_dist(test_psi,
+                        likelihoods,
+                        true_psi=None,
+                        filename="posterior_dist.png"):
+    # TODO: Update documentation
+    """Plots the posterior distribution for psi.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        The output of sim_N_index_cases (columns: index_case_id, contact_id, \
+        start_contact, end_contact, is_inf, inf_time)
+    filename : str
+        Path to save histogram plot to
+    """
+    plt.plot(test_psi, likelihoods)
+
+    plt.xlabel('Psi')
+    plt.ylabel('Posterior density')
+    plt.title('Posterior distribution for psi')
+
+    if true_psi is not None:
+        plt.axvline(x=true_psi, linestyle='--', color='black', alpha=0.3)
+
+    plt.savefig(filename)
+    plt.close()
+
     return filename
