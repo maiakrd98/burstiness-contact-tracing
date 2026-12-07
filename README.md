@@ -80,7 +80,7 @@ Unit tests, functional tests, and pycodestyle are automatically run using contin
 
 When running the simulation above the following figures were created:
 
-**Contact Network GIF:**
+**Contact Network GIF:** <br>
 <img src="figures/contact_network.gif" alt="Contact Network gif" width="35%" />
 
 **Infection Network GIF for psi = 0.1, 0.5, and 0.9**
