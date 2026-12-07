@@ -81,25 +81,35 @@ def likelihood_integrand(u, starts, ends, is_inf, alpha, beta, psi, b):
         The integrand of the likelihood function for psi.
     '''
 
-    # TODO: fix validation, check that arrays are 1d and same length!!!
-    '''
     if isinstance(u, bool) or not isinstance(u, (int, float)):
-        sys.exit("Invalid input: u must be a float.")
-    if not isinstance(contacts, pd.DataFrame):
-        sys.exit("Invalid input: contacts must be a data frame.")
-    if "start_contact" not in contacts.columns.values.tolist():
-        sys.exit("Invalid input: contacts must contain column "
-                 "'start_contact'")
-    if "end_contact" not in contacts.columns.values.tolist():
-        sys.exit("Invalid input: contacts must contain column 'end_contact'")
-    start_col_type = contacts['start_contact'].dtype
-    if start_col_type != float and start_col_type != int:
-        sys.exit("Invalid input: 'start_contact' column must contain floats "
-                 "or ints")
-    end_col_type = contacts['end_contact'].dtype
-    if end_col_type != float and end_col_type != int:
-        sys.exit("Invalid input: 'end_contact' column must contain floats or "
-                 "ints")
+        sys.exit("Invalid input: u must be a float or an int.")
+    if not isinstance(starts, np.ndarray):
+        sys.exit("Invalid input: starts must be a numpy array.")
+    if starts.ndim != 1:
+        sys.exit("Invalid input: starts must be one dimensional.")
+    if len(starts) == 0:
+        sys.exit("Invalid input: starts must be nonempty.")
+    if starts.dtype != float and starts.dtype != int:
+        sys.exit("Invalid input: starts must contain floats (or ints).")
+    if not isinstance(ends, np.ndarray):
+        sys.exit("Invalid input: ends must be a numpy array.")
+    if ends.ndim != 1:
+        sys.exit("Invalid input: ends must be one dimensional.")
+    if len(ends) == 0:
+        sys.exit("Invalid input: ends must be nonempty.")
+    if ends.dtype != float and ends.dtype != int:
+        sys.exit("Invalid input: ends must contain floats (or ints).")
+    if not isinstance(is_inf, np.ndarray):
+        sys.exit("Invalid input: is_inf must be a numpy array.")
+    if is_inf.ndim != 1:
+        sys.exit("Invalid input: is_inf must be one dimensional.")
+    if len(is_inf) == 0:
+        sys.exit("Invalid input: is_inf must be nonempty.")
+    if is_inf.dtype != bool:
+        sys.exit("Invalid input: is_inf must contain booleans.")
+    if not (len(starts) == len(ends) == len(is_inf)):
+        sys.exit("Invalid input: starts, ends, and is_inf must all be the "
+                 "same length.")
     if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
         sys.exit("Invalid input: alpha must be a positive number.")
     if not np.isfinite(alpha) or alpha <= 0:
@@ -116,7 +126,6 @@ def likelihood_integrand(u, starts, ends, is_inf, alpha, beta, psi, b):
         sys.exit("Invalid input: b must be a positive number.")
     if not np.isfinite(b) or b <= 0:
         sys.exit("Invalid input: b must be a positive number.")
-    '''
 
     start_values = special.gdtr(beta, psi*alpha, np.clip(starts-u, 0, None))
     end_values = special.gdtr(beta, psi*alpha, np.clip(ends-u, 0, None))
@@ -161,12 +170,13 @@ def calc_log_likelihood(groups, alpha, beta, psi, b):
     Parameters
     ----------
     groups : list
-        A list containing tuples, each of which corresponds to an index case \
-        i and contains three lists: one of the start times of i's relevant \
-        contacts (either all contacts or just the positive ones, depending on \
-        the method), one of the end times of i's relevant contacts, and one \
-        with True of False depending on whether that contact was infected or \
-        not. The start times and end times must be floats.
+        A nonempty list containing tuples, each of which corresponds to an \
+        index case i and contains three lists: one of the start times of i's \
+        relevant contacts (either all contacts or just the positive ones, \
+        depending on the method), one of the end times of i's relevant \
+        contacts, and one with True of False depending on whether that \
+        contact was infected or not. The start times and end times must be \
+        floats.
 
     alpha : float
         The shape parameter of the overall population generation interval \
@@ -192,26 +202,13 @@ def calc_log_likelihood(groups, alpha, beta, psi, b):
         The log of the likelihood of psi, given the data in groups.
     '''
 
-    # TODO: fix validation
-    '''
-    if not isinstance(df, pd.DataFrame):
-        sys.exit("Invalid input: df must be a data frame.")
-    if "index_case_id" not in df.columns.values.tolist():
-        sys.exit("Invalid input: df must contain column 'index_case_id'")
-    if "start_contact" not in df.columns.values.tolist():
-        sys.exit("Invalid input: df must contain column 'start_contact'")
-    if "end_contact" not in df.columns.values.tolist():
-        sys.exit("Invalid input: df must contain column 'end_contact'")
-    if "is_inf" not in df.columns.values.tolist():
-        sys.exit("Invalid input: df must contain column 'is_inf'")
-    if df['is_inf'].dtype != bool:
-        sys.exit("Invalid input: 'is_inf' column must contain booleans")
-    if df['start_contact'].dtype != float and df['start_contact'].dtype != int:
-        sys.exit("Invalid input: 'start_contact' column must contain floats "
-                 "or ints")
-    if df['end_contact'].dtype != float and df['end_contact'].dtype != int:
-        sys.exit("Invalid input: 'end_contact' column must contain floats or "
-                 "ints")
+    if not isinstance(groups, list):
+        sys.exit("Invalid input: groups must be a list.")
+    if len(groups) == 0:
+        sys.exit("Invalid input: groups must nonempty.")
+    if not all(isinstance(item, tuple) and len(item) == 3 for item in groups):
+        sys.exit("Invalid input: each element in groups must be a tuple of "
+                 "length three.")
     if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
         sys.exit("Invalid input: alpha must be a positive number.")
     if not np.isfinite(alpha) or alpha <= 0:
@@ -228,12 +225,12 @@ def calc_log_likelihood(groups, alpha, beta, psi, b):
         sys.exit("Invalid input: b must be a positive number.")
     if not np.isfinite(b) or b <= 0:
         sys.exit("Invalid input: b must be a positive number.")
-    # TODO: check that groups is nonempty
 
-    '''
     log_likelihood = 0
 
     for starts, ends, is_inf in groups:
+        # call likelihood_integrand for input validation
+        likelihood_integrand(1, starts, ends, is_inf, alpha, beta, psi, b)
         if is_inf.any():
             upper = min(ends[is_inf])
         else:
@@ -303,8 +300,48 @@ def calc_post_dist_pos_cases(df, alpha, beta, b, num_psi, to_print=False):
         A one dimensional array of the values of the posterior distribution \
         for psi, evaluated at the points in test_psi.
     '''
-    # TODO: add input validation, including that df has pos cases
+
+    if not isinstance(df, pd.DataFrame):
+        sys.exit("Invalid input: df must be a data frame.")
+    if "index_case_id" not in df.columns.values.tolist():
+        sys.exit("Invalid input: df must contain column 'index_case_id'")
+    if "start_contact" not in df.columns.values.tolist():
+        sys.exit("Invalid input: df must contain column 'start_contact'")
+    if "end_contact" not in df.columns.values.tolist():
+        sys.exit("Invalid input: df must contain column 'end_contact'")
+    if "is_inf" not in df.columns.values.tolist():
+        sys.exit("Invalid input: df must contain column 'is_inf'")
+    if df['is_inf'].dtype != bool:
+        sys.exit("Invalid input: 'is_inf' column must contain booleans")
+    if df['start_contact'].dtype != float and df['start_contact'].dtype != int:
+        sys.exit("Invalid input: 'start_contact' column must contain floats "
+                 "or ints")
+    if df['end_contact'].dtype != float and df['start_contact'].dtype != int:
+        sys.exit("Invalid input: 'end_contact' column must contain floats or "
+                 "ints")
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+        sys.exit("Invalid input: alpha must be a positive number.")
+    if not np.isfinite(alpha) or alpha <= 0:
+        sys.exit("Invalid input: alpha must be a positive number.")
+    if isinstance(beta, bool) or not isinstance(beta, (int, float)):
+        sys.exit("Invalid input: beta must be a positive number.")
+    if not np.isfinite(beta) or beta <= 0:
+        sys.exit("Invalid input: beta must be a positive number.")
+    if isinstance(b, bool) or not isinstance(b, (int, float)):
+        sys.exit("Invalid input: b must be a positive number.")
+    if not np.isfinite(b) or b <= 0:
+        sys.exit("Invalid input: b must be a positive number.")
+    if isinstance(num_psi, bool) or not isinstance(num_psi, int):
+        sys.exit("Invalid input: num_psi must be a positive integer.")
+    if num_psi <= 0:
+        sys.exit("Invalid input: num_psi must be a positive number.")
+    if not isinstance(to_print, bool):
+        sys.exit("Invalid input: to_print must be a boolean")
+
     df_pos = df[df['is_inf']]
+    if len(df_pos) == 0:
+        sys.exit("Cannot calculate likelihood because df has no positive "
+                 "cases.")
 
     groups = [(g["start_contact"].to_numpy(float),
                g["end_contact"].to_numpy(float),
@@ -325,8 +362,6 @@ def calc_post_dist_pos_cases(df, alpha, beta, b, num_psi, to_print=False):
                   str(log_liks[i]))
 
     posterior = np.exp(log_liks-special.logsumexp(log_liks))
-
-    breakpoint()
 
     return test_psi, posterior
 
@@ -381,7 +416,45 @@ def calc_post_dist_all(df, alpha, beta, b, num_psi, to_print=False):
         A one dimensional array of the values of the posterior distribution \
         for psi, evaluated at the points in test_psi.
     '''
-    # TODO: add input validation
+
+    if not isinstance(df, pd.DataFrame):
+        sys.exit("Invalid input: df must be a data frame.")
+    if len(df) == 0:
+        sys.exit("Invalid input: df be nonempty.")
+    if "index_case_id" not in df.columns.values.tolist():
+        sys.exit("Invalid input: df must contain column 'index_case_id'")
+    if "start_contact" not in df.columns.values.tolist():
+        sys.exit("Invalid input: df must contain column 'start_contact'")
+    if "end_contact" not in df.columns.values.tolist():
+        sys.exit("Invalid input: df must contain column 'end_contact'")
+    if "is_inf" not in df.columns.values.tolist():
+        sys.exit("Invalid input: df must contain column 'is_inf'")
+    if df['is_inf'].dtype != bool:
+        sys.exit("Invalid input: 'is_inf' column must contain booleans")
+    if df['start_contact'].dtype != float and df['start_contact'].dtype != int:
+        sys.exit("Invalid input: 'start_contact' column must contain floats "
+                 "or ints")
+    if df['end_contact'].dtype != float and df['start_contact'].dtype != int:
+        sys.exit("Invalid input: 'end_contact' column must contain floats or "
+                 "ints")
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
+        sys.exit("Invalid input: alpha must be a positive number.")
+    if not np.isfinite(alpha) or alpha <= 0:
+        sys.exit("Invalid input: alpha must be a positive number.")
+    if isinstance(beta, bool) or not isinstance(beta, (int, float)):
+        sys.exit("Invalid input: beta must be a positive number.")
+    if not np.isfinite(beta) or beta <= 0:
+        sys.exit("Invalid input: beta must be a positive number.")
+    if isinstance(b, bool) or not isinstance(b, (int, float)):
+        sys.exit("Invalid input: b must be a positive number.")
+    if not np.isfinite(b) or b <= 0:
+        sys.exit("Invalid input: b must be a positive number.")
+    if isinstance(num_psi, bool) or not isinstance(num_psi, int):
+        sys.exit("Invalid input: num_psi must be a positive integer.")
+    if num_psi <= 0:
+        sys.exit("Invalid input: num_psi must be a positive number.")
+    if not isinstance(to_print, bool):
+        sys.exit("Invalid input: to_print must be a boolean")
 
     groups = [(g["start_contact"].to_numpy(float),
                g["end_contact"].to_numpy(float),
@@ -414,12 +487,12 @@ def calc_psi_est(test_psi, posterior):
     ----------
     test_psi : numpy array
         A one dimensional array of the psi values at which the posterior \
-        distribution was evaluated. Must contain floats or ints.
+        distribution was evaluated. Must nonempty and contain floats or ints.
 
     posterior : numpy array
         A one dimensional array of the values of the posterior distribution \
-        for psi, evaluated at the points in test_psi. Must contain floats or \
-        ints.
+        for psi, evaluated at the points in test_psi. Must be nonempty and \
+        contain floats or ints.
 
     Returns
     -------
@@ -427,7 +500,23 @@ def calc_psi_est(test_psi, posterior):
         An estimate of psi calculated by finding the mean of the posterior \
         distribution.
     '''
-    # TODO: add input validation
+
+    if not isinstance(test_psi, np.ndarray):
+        sys.exit("Invalid input: test_psi must be a numpy array.")
+    if test_psi.ndim != 1:
+        sys.exit("Invalid input: test_psi must be one dimensional.")
+    if len(test_psi) == 0:
+        sys.exit("Invalid input: test_psi must be nonempty.")
+    if test_psi.dtype != float and test_psi.dtype != int:
+        sys.exit("Invalid input: test_psi must contain floats or ints.")
+    if not isinstance(posterior, np.ndarray):
+        sys.exit("Invalid input: posterior must be a numpy array.")
+    if posterior.ndim != 1:
+        sys.exit("Invalid input: posterior must be one dimensional.")
+    if len(posterior) == 0:
+        sys.exit("Invalid input: posterior must be nonempty.")
+    if posterior.dtype != float and posterior.dtype != int:
+        sys.exit("Invalid input: posterior must contain floats or ints.")
 
     psi_est = sum(test_psi*posterior)
 
@@ -456,51 +545,15 @@ def main():
                                  t_max=15,
                                  rng=rng)
 
-    print(calc_post_dist_pos_cases(cases, alpha, beta, b, 3))
+    starts = np.array([1, 2])
+    ends = np.array([3, 3])
+    is_inf = np.array([True, False])
+    groups = [(g["start_contact"].to_numpy(float),
+               g["end_contact"].to_numpy(float),
+               g["is_inf"].to_numpy(bool))
+              for _, g in cases.groupby('index_case_id')]
 
-    # starts = np.array([[1, 2], [1, 2]])
-    # print(starts)
-    # ends = np.array([3, 3])
-    # is_inf = np.array([True, True])
-    # print(likelihood_integrand(1, starts, ends, is_inf, alpha, beta, psi, b))
-
-    '''
-
-    test_psi = np.linspace(0.01, 0.99, 20)
-
-    likelihoods = []
-    likelihoods_all = []
-    for i in range(len(test_psi)):
-        likelihoods.append(calc_likelihood_pos_cases(cases,
-                                                     alpha,
-                                                     beta,
-                                                     test_psi[i],
-                                                     b))
-    for i in range(len(test_psi)):
-        likelihoods_all.append(calc_likelihood_all(cases,
-                                                   alpha,
-                                                   beta,
-                                                   test_psi[i],
-                                                   b))
-
-    likelihood_sum = sum(likelihoods)
-    likelihood_all_sum = sum(likelihoods_all)
-
-    for i in range(len(likelihoods)):
-        likelihoods[i] = likelihoods[i]/likelihood_sum
-    for i in range(len(likelihoods_all)):
-        likelihoods_all[i] = likelihoods_all[i]/likelihood_all_sum
-
-    psi_est_pos = sum(test_psi*likelihoods)
-    psi_est_all = sum(test_psi*likelihoods_all)
-
-    print("psi estimate with positive contacts:" + str(psi_est_pos))
-    print("psi estimate with all contacts:" + str(psi_est_all))
-
-    plt.scatter(test_psi, likelihoods)
-    plt.scatter(test_psi, likelihoods_all)
-    plt.show()
-'''
+    print(calc_log_likelihood(groups, alpha, beta, psi, b))
 
 
 if __name__ == "__main__":
