@@ -151,12 +151,12 @@ def calc_log_likelihood(groups, alpha, beta, psi, b):
     '''
     Calculates the log of the likelihood function for psi, based on the \
     contact and infection data in groups. If only positive contacts are \
-    included, this is equal to:
+    included, the likelihood is equal to:
 
     product_{i=1}^N integral_0^infinity [f_l(u; psi) product_{j=1}^{chi_i} \
     (1-exp(-b*integral_{start_ij}^{end_ij} f_epsilon(t-u; psi) dt))] du.
 
-    If all contacts are included, it is equal to:
+    If all contacts are included, the likelihood is equal to:
 
     product_{i=1}^N integral_0^infinity
     [f_l(u; psi) product_{j=1}^{chi^p_i} \
@@ -210,7 +210,7 @@ def calc_log_likelihood(groups, alpha, beta, psi, b):
     if not isinstance(groups, list):
         sys.exit("Invalid input: groups must be a list.")
     if len(groups) == 0:
-        sys.exit("Invalid input: groups must nonempty.")
+        sys.exit("Invalid input: groups must be nonempty.")
     if not all(isinstance(item, tuple) and len(item) == 3 for item in groups):
         sys.exit("Invalid input: each element in groups must be a tuple of "
                  "length three.")
@@ -321,7 +321,7 @@ def calc_post_dist_pos_cases(df, alpha, beta, b, num_psi, to_print=False):
     if df['start_contact'].dtype != float and df['start_contact'].dtype != int:
         sys.exit("Invalid input: 'start_contact' column must contain floats "
                  "or ints")
-    if df['end_contact'].dtype != float and df['start_contact'].dtype != int:
+    if df['end_contact'].dtype != float and df['end_contact'].dtype != int:
         sys.exit("Invalid input: 'end_contact' column must contain floats or "
                  "ints")
     if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
@@ -339,9 +339,9 @@ def calc_post_dist_pos_cases(df, alpha, beta, b, num_psi, to_print=False):
     if isinstance(num_psi, bool) or not isinstance(num_psi, int):
         sys.exit("Invalid input: num_psi must be a positive integer.")
     if num_psi <= 0:
-        sys.exit("Invalid input: num_psi must be a positive number.")
+        sys.exit("Invalid input: num_psi must be a positive integer.")
     if not isinstance(to_print, bool):
-        sys.exit("Invalid input: to_print must be a boolean")
+        sys.exit("Invalid input: to_print must be a boolean.")
 
     df_pos = df[df['is_inf']]
     if len(df_pos) == 0:
@@ -439,7 +439,7 @@ def calc_post_dist_all(df, alpha, beta, b, num_psi, to_print=False):
     if df['start_contact'].dtype != float and df['start_contact'].dtype != int:
         sys.exit("Invalid input: 'start_contact' column must contain floats "
                  "or ints")
-    if df['end_contact'].dtype != float and df['start_contact'].dtype != int:
+    if df['end_contact'].dtype != float and df['end_contact'].dtype != int:
         sys.exit("Invalid input: 'end_contact' column must contain floats or "
                  "ints")
     if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
@@ -457,9 +457,9 @@ def calc_post_dist_all(df, alpha, beta, b, num_psi, to_print=False):
     if isinstance(num_psi, bool) or not isinstance(num_psi, int):
         sys.exit("Invalid input: num_psi must be a positive integer.")
     if num_psi <= 0:
-        sys.exit("Invalid input: num_psi must be a positive number.")
+        sys.exit("Invalid input: num_psi must be a positive integer.")
     if not isinstance(to_print, bool):
-        sys.exit("Invalid input: to_print must be a boolean")
+        sys.exit("Invalid input: to_print must be a boolean.")
 
     groups = [(g["start_contact"].to_numpy(float),
                g["end_contact"].to_numpy(float),
