@@ -1,14 +1,9 @@
 import sys
-import math
 from scipy import integrate
 from scipy import stats
 from scipy import special
 import numpy as np
 import pandas as pd
-import contact_process as cp
-import infection_process as ip
-import matplotlib.pyplot as plt
-# TODO: clean up these
 
 
 def likelihood_integrand(u, starts, ends, is_inf, alpha, beta, psi, b):
@@ -533,37 +528,30 @@ def calc_psi_est(test_psi, posterior):
 
 
 def main():
-    # TODO: edit this down
-    rng = np.random.default_rng(4497174349061149)
 
-    N = 5
-    d = 5
-    lam = 2
     alpha = 2.39
     beta = 0.336
     psi = 0.1
     b = 4
 
-    cases = ip.sim_N_index_cases(N,
-                                 d,
-                                 lam,
-                                 alpha,
-                                 beta,
-                                 psi,
-                                 b,
-                                 t_max=15,
-                                 rng=rng)
-
-    starts = np.array([1, 2])
-    ends = np.array([3, 1])
-    is_inf = np.array([True, False])
-    print(likelihood_integrand(1, starts, ends, is_inf, alpha, beta, psi, b))
+    contacts = [[0, 0, 1.2, True],
+                [0, 0, 0.9, False],
+                [0, 0.9, 2.4, True],
+                [0, 1.2, 3, True],
+                [1, 0, 0.6, True],
+                [1, 0.6, 1.9, False],
+                [1, 1.9, 2.7, False]]
+    df = pd.DataFrame(contacts, columns=['index_case_id',
+                                         'start_contact',
+                                         'end_contact',
+                                         'is_inf'])
     groups = [(g["start_contact"].to_numpy(float),
                g["end_contact"].to_numpy(float),
                g["is_inf"].to_numpy(bool))
-              for _, g in cases.groupby('index_case_id')]
+              for _, g in df.groupby('index_case_id')]
 
-    # print(calc_log_likelihood(groups, alpha, beta, psi, b))
+    print("Log likelihood: " +
+          str(calc_log_likelihood(groups, alpha, beta, psi, b)))
 
 
 if __name__ == "__main__":
