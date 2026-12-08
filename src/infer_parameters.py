@@ -492,12 +492,13 @@ def calc_psi_est(test_psi, posterior):
     ----------
     test_psi : numpy array
         A one dimensional array of the psi values at which the posterior \
-        distribution was evaluated. Must nonempty and contain floats or ints.
+        distribution was evaluated. Must nonempty and contain floats or ints. \
+        Must be the same length as posterior.
 
     posterior : numpy array
         A one dimensional array of the values of the posterior distribution \
         for psi, evaluated at the points in test_psi. Must be nonempty and \
-        contain floats or ints.
+        contain floats or ints. Must be the same length as test_psi.
 
     Returns
     -------
@@ -522,6 +523,9 @@ def calc_psi_est(test_psi, posterior):
         sys.exit("Invalid input: posterior must be nonempty.")
     if posterior.dtype != float and posterior.dtype != int:
         sys.exit("Invalid input: posterior must contain floats or ints.")
+    if len(test_psi) != len(posterior):
+        sys.exit("Invalid input: test_psi and posterior must be the same "
+                 "length.")
 
     psi_est = sum(test_psi*posterior)
 
