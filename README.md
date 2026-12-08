@@ -1,45 +1,63 @@
-# Burstiness Contact Tracing
+# Understanding the burstiness of infectious diseases through contact tracing
 
 Group 1: Maia Richards-Dinger, Delaney Coombes, and Gina Gersabeck
 
-## Project Description:
+## Project description
+The "burstiness" of an infectious disease describes how highly concentrated and variably timed infectiiousness is across individuals. This can impact superspreading and the effectiveness of different intervention strategies, but it is not well studied. Our project investigates how we can use contact tracing to better understand burstiness.
 
-Contact tracing identifies the people a infected person spent time with, but most models use only the contacts who became infected and ignore everyone who was exposed and stayed healthy. Our project simulates an outbreak in which each person has a fixed number of contacts that are gradually replaced over time, and it records all contacts, infectious or not. We ask how “burstiness”, meaning how strongly a person’s infectiousness is concentrated in short bursts rather than spread out evenly over time, affects what contact tracing can tell us about an outbreak. We compare simulated outbreaks of different burstiness to see whether, and how, the two are connected.
+Contact tracing identifies the people an infected person spent time with in order to help slow the outbreak by testing and/or isolating those people and to help better understand how the disease spreads. However, most datasets include only the contacts who became infected and ignore everyone who was exposed and stayed healthy. We conducted a simulation study to investigate whether including the contacts that do not lead to infection improves our ability to infer the burstiness of a disease.
 
-Our project currently includes a contact simulation file and an infection process file which collectively model the probability of a person being infected based on their contact time with our index case. During the contact simulation we track the length of each contact of the index case which always has d contacts for simplicity. In the infection model we calculate the infectiousness distribution based on our burstiness value and use the distribution to calculate the probability of infection for each contact to model infections using contact tracing.
+We use a simple contact process model in which an index case has a fixed number of contacts, $d$, that turn over at a fixed rate, $\lambda$, (with no repeat contacts), in order to simulate a time-varying contact network. We then simulate the spread of a disease with a given reproduction number, $R$, generation time distribution, $\text{Gamma}(\alpha, \beta)$, and burstiness $\psi$ across that network. After repeating that simulation $N$ times, we calculate the posterior distribution for the burstiness $\psi$ based on the simulated contact tracing data. We do this first with only the contacts that lead to infection and then with all contacts and compare the results.
 
-## Usage:
+## Installation and set up
 
-1. Setup the enviorment by running:
+First, open your Terminal and navigate to the directory that you want this repository to be located in. Then clone the repository by running
+```
+git clone https://github.com/maiakrd98/burstiness-contact-tracing.git
+```
 
-   ```
-   mamba env create -f environment.yml
-   ```
-   Then run:
-   ```
-   mamba activate swe4s-proj
-   ```
+Next, navigate to the `burstiness-contact-tracing` folder by running 
+```
+cd burstiness-contact-tracing
+```
+
+Here, you will see all the files in the repository.
+
+To set up the environment, first run this code to create the environment:
+```
+mamba env create -f environment.yml
+```
+Then activate the environment by running:
+```
+mamba activate swe4s-proj
+```
+
+This environment contains the correct python version (3.15), `numpy` and `pandas` for data management and calculations, `scipy` for probability distributions and other useful functions, `matplotlib` and `networkx` for plotting, `wget` for running the functional test file, and `pycodestyle` for checking that python code is compliant with the PEP 8 style guide,.
+
+## Usage
    
-2. To reproduce our simulation results and figure run the following code from the main directory of the repository:
+To reproduce our simulation results and figures run the following code from the main directory of the repository:
+(explain parameters)
 
-   ```
-   python src/run_simulation.py \
-    --N 100 \
-    --d 4 \
-    --lam 2 \
-    --t_max 20 \
-    --alpha 2.39 \
-    --beta 0.336 \
-    --R 6 \
-    --psi_list 0.1 0.5 0.9 \
-    --seed 3141592 \
-    --n_psi 50 \
-    --max_b 10 \
-    --num_b 100
-    ```
+```
+python src/run_simulation.py \
+   --N 100 \
+   --d 4 \
+   --lam 2 \
+   --t_max 20 \
+   --alpha 2.39 \
+   --beta 0.336 \
+   --R 6 \
+   --psi_list 0.1 0.5 0.9 \
+   --seed 3141592 \
+   --n_psi 50 \
+   --max_b 10 \
+   --num_b 100
+```
+This should take several minutes and will also print the infered mean $\psi$ estimates for each value in psi_list to the terminal. If you would like it to print progress updates as it runs, you can add `--print_prog True` to the end. We chose the parameters ($\alpha = 2.39$, $\beta = 0.336$, $R = 6$) based on SARS-CoV2 Omicron.
    
-    Arguments
-    ----------
+Arguments
+----------
 
 | Argument | Type | Description |
 | :--- | :--- | :--- |
@@ -61,24 +79,25 @@ This generates contact times from our contact process software and uses the infe
 
 ## Testing
 
-Unit tests, functional tests, and pycodestyle are automatically run using continuous integration when there is a push or pull request. 
-
-1. To run unit tests run the following code from the main directory of the repository:
+1. To run all unit tests, run the following code from the main directory of the repository:
 
    ```
-   python -m unittest tests/unit
+   python -m unittest discover -s tests/unit
    ```
-   This should show that 123 tests passed
+   This should show that 158 tests passed.
 
 2. To run functional tests run the following code from the main directory of the repository:
 
    ```
    bash tests/func/test_run_simulation.sh
    ```
+   This should show that 51 tests passed.
+
+These tests, along with pycodestyle, also run automatically as a github action anytime you push to the remote repository or submit a pull request. This is controlled through the `test.yml` file in the `.github/workflows` directory.
 
 ## Results
 
-When running the simulation above the following figures were created:
+When running the simulation above the following figures are created:
 
 **Contact Network GIF:** <br>
 <img src="figures/contact_network.gif" alt="Contact Network gif" width="35%" />
@@ -93,10 +112,14 @@ When running the simulation above the following figures were created:
 | :---: | :---: | :---: |
 | <img src="figures/infection_time_histogram_psi=0.1.png" alt="Infection time histogram psi = 0.1" width="100%" /> | <img src="figures/infection_time_histogram_psi=0.5.png" alt="Infection time histogram psi = 0.5" width="100%" /> | <img src="figures/infection_time_histogram_psi=0.9.png" alt="Infection time histogram psi = 0.9" width="100%" /> |
 
+We see that the infection times roughly follow the specified gamma distribution, which validates that our simulation is working well.
+
 **Infection times by inference case for each psi value:**
 | psi = 0.1 | psi = 0.5 | psi = 0.9 |
 | :---: | :---: | :---: |
 | <img src="figures/inf_time_by_case_psi=0.1.png" alt="Infection times by inference case psi =0.1" width="100%" /> | <img src="figures/inf_time_by_case_psi=0.5.png" alt="Infection times by inference case psi =0.5" width="100%" /> | <img src="figures/inf_time_by_case_psi=0.9.png" alt="Infection times by inference case psi =0.9" width="100%" /> |
+
+We see that new infections are more clumped by index case for lower $\psi$ (higher burstiness) levels, as expected.
 
 **Finding the infection tuning parameter for each psi value:**
 | psi = 0.1 | psi = 0.5 | psi = 0.9 |
@@ -108,11 +131,28 @@ When running the simulation above the following figures were created:
 | :---: | :---: | :---: |
 | <img src="figures/pos_contacts_psi_posterior_dist_psi=0.1.png" alt="Positive contacts_psi=0.1" width="100%" /> | <img src="figures/pos_contacts_psi_posterior_dist_psi=0.5.png" alt="Positive contacts_psi=0.5" width="100%" /> | <img src="figures/pos_contacts_psi_posterior_dist_psi=0.9.png" alt="Positive contacts_psi=0.9" width="100%" /> |
 
+We see that using only contacts that resulted in a new infection results in estimates of $\psi$ that are not very good, especially for smaller $\psi$ values.
+
 **Estimated psi value using all contacts**
 | psi = 0.1 | psi = 0.5 | psi = 0.9 |
 | :---: | :---: | :---: |
 | <img src="figures/all_contacts_psi_posterior_dist_psi=0.1.png" alt="All contacts psi = 0.1" width="100%" /> | <img src="figures/all_contacts_psi_posterior_dist_psi=0.5.png" alt="All contacts psi = 0.5" width="100%" /> | <img src="figures/all_contacts_psi_posterior_dist_psi=0.9.png" alt="All contacts psi = 0.9" width="100%" /> |
 
+We see that using all contacts results in estimates of $\psi$ that are significantly better than those using only contacts that resulted in a new infection!
 
 In this project we addressed the following question: How can we use contact tracing, including contacts that don’t result in an infection, to better understand the burstiness of infectious disease? 
-We found that the infection time histograms roughly match the gamma distribution, and the infection times are more bunched with burstier infections which was is the expected behavior for "burstier" infections. Additionally, inferences and predictions of burstiness are improved when all contacts are examined, instead of just positive contacts that lead to infections. Inference performs best for higher psi values for the cases that we tried.
+
+We found that the estimates of burstiness ($\psi$) are improved when all contacts are examined, instead of just positive contacts that lead to infections. This provides support for recording contacts that do not result in new infections in future contact tracing studies in order to better understand burstiness. However, our project uses a very simple (and unrealistic) contact model, does not account for imprecise contact tracing and testing, and only examines the results for one set of parameters, so there is certainly more work to be done. 
+
+## Project layout
+```
+src/contact_process.py         Simulates the process to generate the contacts of an index case
+src/infection_process.py       Simulates the infection process over a given set of contacts
+src/infer_parameters.py        Performs inference of psi from simulated data
+src/make_figues.py             Functions to create and save the figures
+src/run_simulation.py          Runs the whole simulation, inference, and plotting process
+tests/unit                     Unit testing for the functions in contact_process.py, infection_process.py, and infer_parameters.py
+tests/func                     Functional tests for run_simulation.py
+figures/                       Our results figures
+environment.yml                The mamba environment to use
+```
