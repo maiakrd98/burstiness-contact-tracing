@@ -73,9 +73,9 @@ Arguments
 | `--max_b` | `float` | Maximum infectiousness tuning parameter ($b$) value used in the $b$ vs. $R$ plot. |
 | `--num_b` | `int` | Number of $b$ values evaluated for the $b$ vs. $R$ plot. |
 | `--seed` | `int` | Random seed for reproducibility. |
+| `--print_prog` | `bool` | Whether or not to print progress updates as the code runs. Optional, defaults to False. |
    
-   
-This generates contact times from our contact process software and uses the infection process code to generate infections. It saves a contact network animation to .../figures/contact_network.gif. Then it simulates infection outcomes and timing, and saves an infection network animation to ../figures/infection_network.gif. Then it calculates the posterior distribution for each psi value and uses that to infer the mean psi estimated psi value using the simulated contact tracing data once with only contacts that lead to infection and once using all contacts. 
+This generates contact times from our contact process software and uses the infection process code to generate infections. It saves a contact network animation to figures/contact_network.gif. Then it simulates infection outcomes and timing, and saves an infection network animation to figures/infection_network.gif. Then it calculates the posterior distribution for each psi value and uses that to infer the mean psi estimated psi value using the simulated contact tracing data once with only contacts that lead to infection and once using all contacts. 
 
 ## Testing
 
@@ -140,6 +140,8 @@ We see that using only contacts that resulted in a new infection results in esti
 
 We see that using all contacts results in estimates of $\psi$ that are significantly better than those using only contacts that resulted in a new infection!
 
+## Summary
+
 In this project we addressed the following question: How can we use contact tracing, including contacts that don’t result in an infection, to better understand the burstiness of infectious disease? 
 
 We found that the estimates of burstiness ($\psi$) are improved when all contacts are examined, instead of just positive contacts that lead to infections. This provides support for recording contacts that do not result in new infections in future contact tracing studies in order to better understand burstiness. However, our project uses a very simple (and unrealistic) contact model, does not account for imprecise contact tracing and testing, and only examines the results for one set of parameters, so there is certainly more work to be done. 
@@ -151,7 +153,8 @@ src/infection_process.py       Simulates the infection process over a given set 
 src/infer_parameters.py        Performs inference of psi from simulated data
 src/make_figues.py             Functions to create and save the figures
 src/run_simulation.py          Runs the whole simulation, inference, and plotting process
-tests/unit                     Unit testing for the functions in contact_process.py, infection_process.py, and infer_parameters.py
+tests/unit                     Unit testing for the functions in contact_process.py, 
+                               infection_process.py, and infer_parameters.py
 tests/func                     Functional tests for run_simulation.py
 figures/                       Our results figures
 environment.yml                The mamba environment to use
