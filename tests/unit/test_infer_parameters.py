@@ -1275,6 +1275,56 @@ class TestCalcPostDistPosCases(unittest.TestCase):
 
             self.assertTrue(np.array_equal(post_1, post_2))
 
+    def test_smaller_when_narrower_contacts(self):
+        rng = np.random.default_rng(0)
+        n_psi = 8
+        narrow_cases_list = [[0, 0.22, 0.27, True],
+                             [0, 0.21, 0.31, True],
+                             [1, 0.52, 0.61, True],
+                             [1, 0.57, 0.63, True],
+                             [2, 1.59, 1.62, True],
+                             [2, 1.58, 1.61, True]]
+        narrow_df = pd.DataFrame(narrow_cases_list,
+                                 columns=["index_case_id",
+                                          "start_contact",
+                                          "end_contact",
+                                          "is_inf"])
+        wide_cases_list = [[0, 0, 2, True],
+                           [0, 0, 3, True],
+                           [1, 0, 3, True],
+                           [1, 0, 4, True],
+                           [2, 0, 4, True],
+                           [2, 0, 5, True]]
+        wide_df = pd.DataFrame(wide_cases_list,
+                               columns=["index_case_id",
+                                        "start_contact",
+                                        "end_contact",
+                                        "is_inf"])
+
+        for _ in range(20):
+            alpha = rng.uniform(0.5, 1.5)
+            beta = rng.uniform(1.5, 2.5)
+            b = rng.uniform(0.5, 3)
+
+            _, narrow_post = ip.calc_post_dist_pos_cases(narrow_df,
+                                                         alpha,
+                                                         beta,
+                                                         b,
+                                                         n_psi)
+            _, wide_post = ip.calc_post_dist_pos_cases(wide_df,
+                                                       alpha,
+                                                       beta,
+                                                       b,
+                                                       n_psi)
+
+            narrow_max_index = np.argmax(narrow_post)
+            wide_max_index = np.argmax(wide_post)
+
+            if narrow_max_index == wide_max_index:
+                self.assertTrue(np.max(narrow_post) >= np.max(wide_post))
+            else:
+                self.assertTrue(narrow_max_index < wide_max_index)
+
     def test_bad_df(self):
         cases_list = [[0, 0, 1.3, True],
                       [0, 2.1, 3.3, False],
@@ -1588,7 +1638,68 @@ class TestCalcPostDistAll(unittest.TestCase):
             self.assertEqual(len(t_psi), n_psi)
             self.assertEqual(len(post), n_psi)
 
-    # TODO: one more test????
+    def test_smaller_when_narrower_contacts(self):
+        rng = np.random.default_rng(0)
+        n_psi = 8
+        narrow_cases_list = [[0, 0.24, 0.27, True],
+                             [0, 0.3, 0.9, False],
+                             [0, 0.9, 1.9, False],
+                             [0, 1.7, 2.9, False],
+                             [1, 0, 0.5, False],
+                             [1, 0.57, 0.61, True],
+                             [1, 0.8, 1.6, False],
+                             [1, 1.2, 2.4, False],
+                             [2, 0, 0.9, False],
+                             [2, 0.5, 1.4, False],
+                             [2, 0.8, 1.5, False],
+                             [2, 1.58, 1.61, True]]
+        narrow_df = pd.DataFrame(narrow_cases_list,
+                                 columns=["index_case_id",
+                                          "start_contact",
+                                          "end_contact",
+                                          "is_inf"])
+        wide_cases_list = [[0, 0, 5, True],
+                           [0, 0, 4, True],
+                           [0, 4, 7, False],
+                           [0, 5, 8, False],
+                           [1, 0, 3, True],
+                           [1, 0, 5, True],
+                           [1, 4, 8, False],
+                           [1, 5, 9, False],
+                           [2, 0, 5, True],
+                           [2, 0, 4, False],
+                           [2, 5, 9, False],
+                           [2, 4, 5, False]]
+        wide_df = pd.DataFrame(wide_cases_list,
+                               columns=["index_case_id",
+                                        "start_contact",
+                                        "end_contact",
+                                        "is_inf"])
+
+        for _ in range(10):
+            alpha = rng.uniform(0.7, 1.3)
+            beta = rng.uniform(1.7, 2.3)
+            b = rng.uniform(4, 5)
+
+            _, narrow_post = ip.calc_post_dist_all(narrow_df,
+                                                   alpha,
+                                                   beta,
+                                                   b,
+                                                   n_psi)
+            _, wide_post = ip.calc_post_dist_all(wide_df,
+                                                 alpha,
+                                                 beta,
+                                                 b,
+                                                 n_psi)
+
+            narrow_max_index = np.argmax(narrow_post)
+            wide_max_index = np.argmax(wide_post)
+
+            if narrow_max_index == wide_max_index:
+                self.assertTrue(np.max(narrow_post) >= np.max(wide_post))
+            else:
+                self.assertTrue(narrow_max_index < wide_max_index)
+
     def test_bad_df(self):
         cases_list = [[0, 0, 1.3, True],
                       [0, 2.1, 3.3, False],
