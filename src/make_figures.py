@@ -181,7 +181,28 @@ def animate_infection_network(df, filename="infection_network.gif", fps=2):
 
 
 def plot_b_vs_R(b_vals, R_vals, R=None, b=None, filename='b_vs_R.png'):
-    # TODO: add documentation
+    """
+    Creates a scatter plot of the infectiousness tuning parameter b vs the \
+    observed reproduction number R from a simultion with that b value. If R \
+    and b are provided, plots a red dot at that point, representing the \
+    desired R value and corresponding estimated b value.
+
+    Parameters
+    ----------
+    b_vals : list
+        List of b values to plot
+    R_vals : list
+        List of R values to plot
+    R : float (optional)
+        Reproduction number to plot as a red dot. Defaults to None, in which \
+        case the red dot is not plotted.
+    b : float (optional)
+        b value estimated from R, to plot as the other coordinate of the red \
+        dot. Defaults to None, in which case the red dot is not plotted.
+    filename : str
+        Path to save plot to
+    """
+
     plt.scatter(b_vals, R_vals)
     plt.xlabel('Infectiousness tuning parameter (b)')
     plt.ylabel('Reproduction number (R)')
@@ -196,15 +217,24 @@ def plot_b_vs_R(b_vals, R_vals, R=None, b=None, filename='b_vs_R.png'):
 
 
 def plot_inf_time_hist(df, alpha=None, beta=None, filename="inf_hist.png"):
-    # TODO: Update documentation
     """
-    Creates a histogram of all infection times.
+    Creates a histogram of all infection times in df. If alpha and beta are \
+    provided, plots a gamma distribution with those parameters over the \
+    histogram.
 
     Parameters
     ----------
     df : pandas.DataFrame
         The output of sim_N_index_cases (columns: index_case_id, contact_id, \
         start_contact, end_contact, is_inf, inf_time)
+    alpha : float (optional)
+        Shape parameter of gamma distribution pdf to plot over histogram. \
+        Defaults to None, in which case the gamma distribution pdf is not \
+        plotted.
+    beta : float (optional)
+        Rate parameter of gamma distribution pdf to plot over histogram. \
+        Defaults to None, in which case the gamma distribution pdf is not \
+        plotted.
     filename : str
         Path to save histogram plot to
     """
@@ -226,9 +256,10 @@ def plot_inf_time_hist(df, alpha=None, beta=None, filename="inf_hist.png"):
 
 
 def plot_inf_time_by_case(df, filename="inf_time_by_case.png"):
-    # TODO: Update documentation
     """
-    Creates a histogram of infection times, colored by index case.
+    Creates a plot of the new infection times for 10 of the index cases to \
+    visualize burstiness. Each horizontal line is one index case and each dot \
+    is a new infection caused by that index case.
 
     Parameters
     ----------
@@ -236,7 +267,7 @@ def plot_inf_time_by_case(df, filename="inf_time_by_case.png"):
         The output of sim_N_index_cases (columns: index_case_id, contact_id, \
         start_contact, end_contact, is_inf, inf_time)
     filename : str
-        Path to save histogram plot to
+        Path to save plot to
     """
     pos_df = df[df['is_inf']]
     N = len(set(pos_df['index_case_id']))
@@ -263,21 +294,26 @@ def plot_inf_time_by_case(df, filename="inf_time_by_case.png"):
 
 
 def plot_posterior_dist(test_psi,
-                        likelihoods,
+                        posterior,
                         true_psi=None,
                         filename="posterior_dist.png"):
-    # TODO: Update documentation
-    """Plots the posterior distribution for psi.
+    """
+    Plots the posterior distribution for psi. If true_psi is provided, plots \
+    a dashed line at that value.
 
     Parameters
     ----------
-    df : pandas.DataFrame
-        The output of sim_N_index_cases (columns: index_case_id, contact_id, \
-        start_contact, end_contact, is_inf, inf_time)
+    test_psi : list
+        List of psi values to plot the posterior for.
+    posterior : list
+        List of values of the posterior distribution at each value in test_psi.
+    true_psi : float (optional)
+        True psi value to plot a dashed line at. Defaults to None, in which \
+        case the dashed line is not plotted.
     filename : str
-        Path to save histogram plot to
+        Path to save plot to
     """
-    plt.plot(test_psi, likelihoods)
+    plt.plot(test_psi, posterior)
 
     plt.xlabel('Psi')
     plt.ylabel('Posterior density')
