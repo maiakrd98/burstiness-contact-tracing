@@ -141,7 +141,7 @@ def main():
                                      b,
                                      t_max=args.t_max,
                                      rng=rng)
-        mf.plot_inf_time_hist(cases[cases['is_inf']],
+        mf.plot_inf_time_hist(cases,
                               alpha=args.alpha,
                               beta=args.beta,
                               filename='figures/infection_time_histogram'

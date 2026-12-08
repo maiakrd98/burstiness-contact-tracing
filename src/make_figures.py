@@ -7,7 +7,8 @@ from matplotlib.lines import Line2D
 
 
 def animate_contact_network(df, filename="contact_network.gif", fps=2):
-    """Creates a GIF animation of node 0's contact network, and there is one \
+    """
+    Creates a GIF animation of node 0's contact network, and there is one \
     frame per turnover that occurs
 
     Parameters
@@ -94,7 +95,8 @@ def animate_contact_network(df, filename="contact_network.gif", fps=2):
 
 
 def animate_infection_network(df, filename="infection_network.gif", fps=2):
-    """Creates a GIF animation of node 0's infection spreading through \
+    """
+    Creates a GIF animation of node 0's infection spreading through \
     its contact network, and there is one frame every turnover and at \
     every infection time. Nodes are green if healthy and red if infected.
 
@@ -195,7 +197,8 @@ def plot_b_vs_R(b_vals, R_vals, R=None, b=None, filename='b_vs_R.png'):
 
 def plot_inf_time_hist(df, alpha=None, beta=None, filename="inf_hist.png"):
     # TODO: Update documentation
-    """Creates a histogram of infection times.
+    """
+    Creates a histogram of all infection times.
 
     Parameters
     ----------
@@ -206,7 +209,8 @@ def plot_inf_time_hist(df, alpha=None, beta=None, filename="inf_hist.png"):
         Path to save histogram plot to
     """
 
-    plt.hist(df['inf_time'], bins=20, color='skyblue', density=True)
+    pos_df = df[df['is_inf']]
+    plt.hist(pos_df['inf_time'], bins=20, color='skyblue', density=True)
 
     if (alpha is not None) and (beta is not None):
         x_vals = np.linspace(0, max(df['end_contact']), 100)
@@ -217,14 +221,14 @@ def plot_inf_time_hist(df, alpha=None, beta=None, filename="inf_hist.png"):
     plt.title('Infection time histogram')
     plt.savefig(filename)
     plt.close()
-    # TODO: legend?
 
     return filename
 
 
 def plot_inf_time_by_case(df, filename="inf_time_by_case.png"):
     # TODO: Update documentation
-    """Creates a histogram of infection times, colored by index case.
+    """
+    Creates a histogram of infection times, colored by index case.
 
     Parameters
     ----------
