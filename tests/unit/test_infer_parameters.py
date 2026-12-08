@@ -1839,22 +1839,100 @@ class TestCalcPostDistAll(unittest.TestCase):
 class TestCalcPsiEst(unittest.TestCase):
 
     def test_correct_for_simple_case(self):
-        test_psi = np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1])
-        posterior = np.array([0, 0.04, 0.05, 0.15, 0.16,
-                              0.2, 0.2, 0.15, 0.05, 0])
+        test_psi = np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9])
+        post = np.array([0, 0.04, 0.05, 0.15, 0.16, 0.2, 0.2, 0.15, 0.05])
 
         expected = 0.588
-        psi_est = ip.calc_psi_est(test_psi, posterior)
+        psi_est = ip.calc_psi_est(test_psi, post)
 
         self.assertAlmostEqual(expected, psi_est)
 
-    # def test_result_is_in_correct_range(self):
+    def test_result_is_in_correct_range(self):
+        rng = np.random.default_rng(0)
 
-    # def test_bad_test_psi(self):
+        for _ in range(50):
+            n = rng.integers(5, 20)
+            test_psi = np.linspace(0.01, 0.99, n)
+            post = rng.random(n)
+            post = post/sum(post)
+            psi_est = ip.calc_psi_est(test_psi, post)
+            self.assertTrue(0 <= psi_est)
+            self.assertTrue(1 >= psi_est)
 
-    # def test_bad_posterior(self):
+    def test_bad_test_psi(self):
+        post = np.array([0, 0.04, 0.05, 0.15, 0.16, 0.2, 0.2, 0.15, 0.05])
 
-# TODO: finish calc_psi_est
+        psi_not_array = [1, 2, 3]
+        with self.subTest(test_psi=psi_not_array):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(psi_not_array, post)
+            self.assertEqual("Invalid input: test_psi must be a numpy array.",
+                             str(cm.exception))
+
+        psi_not_1d = np.array([[1, 2], [3, 4]])
+        with self.subTest(test_psi=psi_not_1d):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(psi_not_1d, post)
+            self.assertEqual("Invalid input: test_psi must be one "
+                             "dimensional.",
+                             str(cm.exception))
+
+        psi_empty = np.array([])
+        with self.subTest(test_psi=psi_empty):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(psi_empty, post)
+            self.assertEqual("Invalid input: test_psi must be nonempty.",
+                             str(cm.exception))
+
+        psi_wrong_type = np.array(["hi", "bye"])
+        with self.subTest(test_psi=psi_wrong_type):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(psi_wrong_type, post)
+            self.assertEqual("Invalid input: test_psi must contain floats "
+                             "or ints.",
+                             str(cm.exception))
+
+    def test_bad_posterior(self):
+        test_psi = np.array([0.1, 0.5, 0.9])
+
+        post_not_array = [1, 2, 3]
+        with self.subTest(post=post_not_array):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(test_psi, post_not_array)
+            self.assertEqual("Invalid input: posterior must be a numpy array.",
+                             str(cm.exception))
+
+        post_not_1d = np.array([[1, 2], [3, 4]])
+        with self.subTest(post=post_not_1d):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(test_psi, post_not_1d)
+            self.assertEqual("Invalid input: posterior must be one "
+                             "dimensional.",
+                             str(cm.exception))
+
+        post_empty = np.array([])
+        with self.subTest(post=post_empty):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(test_psi, post_empty)
+            self.assertEqual("Invalid input: posterior must be nonempty.",
+                             str(cm.exception))
+
+        post_wrong_type = np.array(["hi", "bye"])
+        with self.subTest(post=post_wrong_type):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(test_psi, post_wrong_type)
+            self.assertEqual("Invalid input: posterior must contain floats "
+                             "or ints.",
+                             str(cm.exception))
+
+    def test_different_lengths(self):
+        test_psi = np.array([0.1, 0.5, 0.9])
+        post = np.array([0, 0.04, 0.05, 0.15, 0.16, 0.2, 0.2, 0.15, 0.05])
+        with self.assertRaises(SystemExit) as cm:
+            ip.calc_psi_est(test_psi, post)
+        self.assertEqual("Invalid input: test_psi and posterior must be the "
+                         "same length.",
+                         str(cm.exception))
 
 
 if __name__ == "__main__":
