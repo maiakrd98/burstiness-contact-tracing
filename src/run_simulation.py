@@ -30,8 +30,7 @@ def main():
     parser.add_argument('--t_max',
                         type=float,
                         help='time to run simulation until',
-                        required=True)
-    # TODO: make t_max default to None?
+                        default=None)
 
     parser.add_argument('--alpha',
                         type=float,
@@ -77,20 +76,28 @@ def main():
                         help='random seed',
                         required=True)
 
+    parser.add_argument('--print_prog',
+                        type=bool,
+                        help='whether or not to print progress updates as '
+                             'the program runs',
+                        default=False)
+
     args = parser.parse_args()
     rng = np.random.default_rng(args.seed)
+    to_print = args.print_prog
 
-    print('Creating contact network GIF')
+    if to_print:
+        print('Creating contact network GIF')
     contacts = cp.contact_simulation(args.d, args.lam, args.t_max, rng=rng)
     mf.animate_contact_network(contacts,
                                filename='figures/contact_network.gif')
-    print('Saved contact network GIF to figures/contact_network_psi.gif')
-
-    # TODO: figures of b vs R??
+    if to_print:
+        print('Saved contact network GIF to figures/contact_network_psi.gif')
 
     for psi in args.psi_list:
-        print('\nRunning simulation for psi = ' + str(psi))
-        print('___________________________________________\n')
+        if to_print:
+            print('\nRunning simulation for psi = ' + str(psi))
+            print('___________________________________________\n')
         b = ip.determine_b(args.N,
                            args.d,
                            args.lam,
@@ -118,7 +125,8 @@ def main():
                        R=args.R,
                        b=b,
                        filename='figures/b_vs_R_psi='+str(psi)+'.png')
-        print('Saved b vs R plot to figures/b_vs_R_psi='+str(psi)+'.png')
+        if to_print:
+            print('Saved b vs R plot to figures/b_vs_R_psi='+str(psi)+'.png')
 
         cases_one_index = ip.sim_one_index_case(contacts,
                                                 args.alpha,
@@ -129,8 +137,9 @@ def main():
         mf.animate_infection_network(cases_one_index,
                                      filename='figures/infection_network_'
                                               'psi='+str(psi)+'.gif')
-        print('Saved infection network GIF to figures/infection_network'
-              '_psi='+str(psi)+'.gif')
+        if to_print:
+            print('Saved infection network GIF to figures/infection_network'
+                  '_psi='+str(psi)+'.gif')
 
         cases = ip.sim_N_index_cases(args.N,
                                      args.d,
@@ -141,53 +150,61 @@ def main():
                                      b,
                                      t_max=args.t_max,
                                      rng=rng)
-        mf.plot_inf_time_hist(cases[cases['is_inf']],
+        mf.plot_inf_time_hist(cases,
                               alpha=args.alpha,
                               beta=args.beta,
                               filename='figures/infection_time_histogram'
                                        '_psi='+str(psi)+'.png')
-        print('Saved infection time histogram to figures/infection_time'
-              '_histogram_psi='+str(psi)+'.png')
+        if to_print:
+            print('Saved infection time histogram to figures/infection_time'
+                  '_histogram_psi='+str(psi)+'.png')
         mf.plot_inf_time_by_case(cases,
                                  filename='figures/inf_time_by_case'
                                           '_psi='+str(psi)+'.png')
-        print('Saved infection time by case plot to figures/inf_time'
-              '_by_case_psi='+str(psi)+'.png')
+        if to_print:
+            print('Saved infection time by case plot to figures/inf_time'
+                  '_by_case_psi='+str(psi)+'.png')
 
-        print('\nCalculating posterior distribution using only the positive '
-              'contacts')
+        if to_print:
+            print('\nCalculating posterior distribution using only the '
+                  'positive contacts')
         test_psi, lls_pos = inf_par.calc_post_dist_pos_cases(cases,
                                                              args.alpha,
                                                              args.beta,
                                                              b,
                                                              args.n_psi,
-                                                             to_print=True)
+                                                             to_print=to_print)
         mf.plot_posterior_dist(test_psi,
                                lls_pos,
                                true_psi=psi,
                                filename='figures/pos_contacts_psi_posterior'
                                         '_dist_psi='+str(psi)+'.png')
-        print('Saved posterior distribution plot to figures/pos_contacts_psi_'
-              'posterior_dist_psi='+str(psi)+'.png')
+        if to_print:
+            print('Saved posterior distribution plot to figures/pos_'
+                  'contacts_psi_posterior_dist_psi='+str(psi)+'.png')
         psi_est_pos = inf_par.calc_psi_est(test_psi, lls_pos)
-        print('\nPsi estimate with positive contacts:' + str(psi_est_pos))
+        print('\nPsi estimate with positive contacts (for true psi = ' +
+              str(psi) + '): ' + str(psi_est_pos))
 
-        print('\nCalculating posterior distribution using all contacts')
+        if to_print:
+            print('\nCalculating posterior distribution using all contacts')
         test_psi, lls_all = inf_par.calc_post_dist_all(cases,
                                                        args.alpha,
                                                        args.beta,
                                                        b,
                                                        args.n_psi,
-                                                       to_print=True)
+                                                       to_print=to_print)
         mf.plot_posterior_dist(test_psi,
                                lls_all,
                                true_psi=psi,
                                filename='figures/all_contacts_psi_posterior'
                                         '_dist_psi='+str(psi)+'.png')
-        print('Saved posterior distribution plot to figures/all_contacts_psi_'
-              'posterior_dist_psi='+str(psi)+'.png')
+        if to_print:
+            print('Saved posterior distribution plot to figures/all_contacts_'
+                  'psi_posterior_dist_psi='+str(psi)+'.png')
         psi_est_all = inf_par.calc_psi_est(test_psi, lls_all)
-        print('\nPsi estimate with all contacts:' + str(psi_est_all))
+        print('\nPsi estimate with all contacts (for true psi = ' +
+              str(psi) + '): ' + str(psi_est_all))
 
 
 if __name__ == "__main__":

@@ -1275,6 +1275,56 @@ class TestCalcPostDistPosCases(unittest.TestCase):
 
             self.assertTrue(np.array_equal(post_1, post_2))
 
+    def test_smaller_when_narrower_contacts(self):
+        rng = np.random.default_rng(0)
+        n_psi = 8
+        narrow_cases_list = [[0, 0.22, 0.27, True],
+                             [0, 0.21, 0.31, True],
+                             [1, 0.52, 0.61, True],
+                             [1, 0.57, 0.63, True],
+                             [2, 1.59, 1.62, True],
+                             [2, 1.58, 1.61, True]]
+        narrow_df = pd.DataFrame(narrow_cases_list,
+                                 columns=["index_case_id",
+                                          "start_contact",
+                                          "end_contact",
+                                          "is_inf"])
+        wide_cases_list = [[0, 0, 2, True],
+                           [0, 0, 3, True],
+                           [1, 0, 3, True],
+                           [1, 0, 4, True],
+                           [2, 0, 4, True],
+                           [2, 0, 5, True]]
+        wide_df = pd.DataFrame(wide_cases_list,
+                               columns=["index_case_id",
+                                        "start_contact",
+                                        "end_contact",
+                                        "is_inf"])
+
+        for _ in range(20):
+            alpha = rng.uniform(0.5, 1.5)
+            beta = rng.uniform(1.5, 2.5)
+            b = rng.uniform(0.5, 3)
+
+            _, narrow_post = ip.calc_post_dist_pos_cases(narrow_df,
+                                                         alpha,
+                                                         beta,
+                                                         b,
+                                                         n_psi)
+            _, wide_post = ip.calc_post_dist_pos_cases(wide_df,
+                                                       alpha,
+                                                       beta,
+                                                       b,
+                                                       n_psi)
+
+            narrow_max_index = np.argmax(narrow_post)
+            wide_max_index = np.argmax(wide_post)
+
+            if narrow_max_index == wide_max_index:
+                self.assertTrue(np.max(narrow_post) >= np.max(wide_post))
+            else:
+                self.assertTrue(narrow_max_index < wide_max_index)
+
     def test_bad_df(self):
         cases_list = [[0, 0, 1.3, True],
                       [0, 2.1, 3.3, False],
@@ -1588,7 +1638,68 @@ class TestCalcPostDistAll(unittest.TestCase):
             self.assertEqual(len(t_psi), n_psi)
             self.assertEqual(len(post), n_psi)
 
-    # TODO: one more test????
+    def test_smaller_when_narrower_contacts(self):
+        rng = np.random.default_rng(0)
+        n_psi = 8
+        narrow_cases_list = [[0, 0.24, 0.27, True],
+                             [0, 0.3, 0.9, False],
+                             [0, 0.9, 1.9, False],
+                             [0, 1.7, 2.9, False],
+                             [1, 0, 0.5, False],
+                             [1, 0.57, 0.61, True],
+                             [1, 0.8, 1.6, False],
+                             [1, 1.2, 2.4, False],
+                             [2, 0, 0.9, False],
+                             [2, 0.5, 1.4, False],
+                             [2, 0.8, 1.5, False],
+                             [2, 1.58, 1.61, True]]
+        narrow_df = pd.DataFrame(narrow_cases_list,
+                                 columns=["index_case_id",
+                                          "start_contact",
+                                          "end_contact",
+                                          "is_inf"])
+        wide_cases_list = [[0, 0, 5, True],
+                           [0, 0, 4, True],
+                           [0, 4, 7, False],
+                           [0, 5, 8, False],
+                           [1, 0, 3, True],
+                           [1, 0, 5, True],
+                           [1, 4, 8, False],
+                           [1, 5, 9, False],
+                           [2, 0, 5, True],
+                           [2, 0, 4, False],
+                           [2, 5, 9, False],
+                           [2, 4, 5, False]]
+        wide_df = pd.DataFrame(wide_cases_list,
+                               columns=["index_case_id",
+                                        "start_contact",
+                                        "end_contact",
+                                        "is_inf"])
+
+        for _ in range(10):
+            alpha = rng.uniform(0.7, 1.3)
+            beta = rng.uniform(1.7, 2.3)
+            b = rng.uniform(4, 5)
+
+            _, narrow_post = ip.calc_post_dist_all(narrow_df,
+                                                   alpha,
+                                                   beta,
+                                                   b,
+                                                   n_psi)
+            _, wide_post = ip.calc_post_dist_all(wide_df,
+                                                 alpha,
+                                                 beta,
+                                                 b,
+                                                 n_psi)
+
+            narrow_max_index = np.argmax(narrow_post)
+            wide_max_index = np.argmax(wide_post)
+
+            if narrow_max_index == wide_max_index:
+                self.assertTrue(np.max(narrow_post) >= np.max(wide_post))
+            else:
+                self.assertTrue(narrow_max_index < wide_max_index)
+
     def test_bad_df(self):
         cases_list = [[0, 0, 1.3, True],
                       [0, 2.1, 3.3, False],
@@ -1839,22 +1950,100 @@ class TestCalcPostDistAll(unittest.TestCase):
 class TestCalcPsiEst(unittest.TestCase):
 
     def test_correct_for_simple_case(self):
-        test_psi = np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1])
-        posterior = np.array([0, 0.04, 0.05, 0.15, 0.16,
-                              0.2, 0.2, 0.15, 0.05, 0])
+        test_psi = np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9])
+        post = np.array([0, 0.04, 0.05, 0.15, 0.16, 0.2, 0.2, 0.15, 0.05])
 
         expected = 0.588
-        psi_est = ip.calc_psi_est(test_psi, posterior)
+        psi_est = ip.calc_psi_est(test_psi, post)
 
         self.assertAlmostEqual(expected, psi_est)
 
-    # def test_result_is_in_correct_range(self):
+    def test_result_is_in_correct_range(self):
+        rng = np.random.default_rng(0)
 
-    # def test_bad_test_psi(self):
+        for _ in range(50):
+            n = rng.integers(5, 20)
+            test_psi = np.linspace(0.01, 0.99, n)
+            post = rng.random(n)
+            post = post/sum(post)
+            psi_est = ip.calc_psi_est(test_psi, post)
+            self.assertTrue(0 <= psi_est)
+            self.assertTrue(1 >= psi_est)
 
-    # def test_bad_posterior(self):
+    def test_bad_test_psi(self):
+        post = np.array([0, 0.04, 0.05, 0.15, 0.16, 0.2, 0.2, 0.15, 0.05])
 
-# TODO: finish calc_psi_est
+        psi_not_array = [1, 2, 3]
+        with self.subTest(test_psi=psi_not_array):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(psi_not_array, post)
+            self.assertEqual("Invalid input: test_psi must be a numpy array.",
+                             str(cm.exception))
+
+        psi_not_1d = np.array([[1, 2], [3, 4]])
+        with self.subTest(test_psi=psi_not_1d):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(psi_not_1d, post)
+            self.assertEqual("Invalid input: test_psi must be one "
+                             "dimensional.",
+                             str(cm.exception))
+
+        psi_empty = np.array([])
+        with self.subTest(test_psi=psi_empty):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(psi_empty, post)
+            self.assertEqual("Invalid input: test_psi must be nonempty.",
+                             str(cm.exception))
+
+        psi_wrong_type = np.array(["hi", "bye"])
+        with self.subTest(test_psi=psi_wrong_type):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(psi_wrong_type, post)
+            self.assertEqual("Invalid input: test_psi must contain floats "
+                             "or ints.",
+                             str(cm.exception))
+
+    def test_bad_posterior(self):
+        test_psi = np.array([0.1, 0.5, 0.9])
+
+        post_not_array = [1, 2, 3]
+        with self.subTest(post=post_not_array):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(test_psi, post_not_array)
+            self.assertEqual("Invalid input: posterior must be a numpy array.",
+                             str(cm.exception))
+
+        post_not_1d = np.array([[1, 2], [3, 4]])
+        with self.subTest(post=post_not_1d):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(test_psi, post_not_1d)
+            self.assertEqual("Invalid input: posterior must be one "
+                             "dimensional.",
+                             str(cm.exception))
+
+        post_empty = np.array([])
+        with self.subTest(post=post_empty):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(test_psi, post_empty)
+            self.assertEqual("Invalid input: posterior must be nonempty.",
+                             str(cm.exception))
+
+        post_wrong_type = np.array(["hi", "bye"])
+        with self.subTest(post=post_wrong_type):
+            with self.assertRaises(SystemExit) as cm:
+                ip.calc_psi_est(test_psi, post_wrong_type)
+            self.assertEqual("Invalid input: posterior must contain floats "
+                             "or ints.",
+                             str(cm.exception))
+
+    def test_different_lengths(self):
+        test_psi = np.array([0.1, 0.5, 0.9])
+        post = np.array([0, 0.04, 0.05, 0.15, 0.16, 0.2, 0.2, 0.15, 0.05])
+        with self.assertRaises(SystemExit) as cm:
+            ip.calc_psi_est(test_psi, post)
+        self.assertEqual("Invalid input: test_psi and posterior must be the "
+                         "same length.",
+                         str(cm.exception))
 
 
 if __name__ == "__main__":

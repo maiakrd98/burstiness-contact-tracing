@@ -1,11 +1,7 @@
 import sys
 import numpy as np
 import pandas as pd
-# from scipy.stats import gamma
-# from scipy.stats import truncate
 from scipy import stats
-# import scipy.integrate as integrate
-import matplotlib.pyplot as plt
 import contact_process
 
 
@@ -780,67 +776,22 @@ def determine_b(N, d, lam, alpha, beta, psi, R,
 
 
 def main():
-    rng = np.random.default_rng(45698380564557)
-
-    contacts = [[1, 0, 2.3],
-                [2, 0, 3.1],
-                [3, 2.3, 4.7],
-                [4, 3.1, 4.6],
-                [5, 4.6, 6],
-                [6, 4.7, 6]]
-    df = pd.DataFrame(contacts, columns=["id", "start_contact", "end_contact"])
+    rng = np.random.default_rng(314159265358979323846264338)
 
     alpha = 2.39
     beta = 0.336
     psi = 0.1
-    b = 2
-
     N = 100
     d = 4
     lam = 2
+    R = 6
 
-    R = 5
+    b = determine_b(N, d, lam, alpha, beta, psi, R, tol=0.1, rng=rng)
+    print("Estimated b: " + str(b))
 
-    cases = sim_N_index_cases(N, d, lam, alpha, beta, psi, b, rng=rng)
-    print(cases)
-
-    b = determine_b(N, d, lam, alpha, beta, psi, R, tol=0.05, rng=rng)
-    print(b)
-
-
-'''
-    b_vals = [0.1*x for x in range(1, 100)]
-    R_vals = []
-    for b in b_vals:
-        R_vals.append(calc_R(N, d, lam, alpha, beta, psi, b, rng=rng))
-
-    print(b_vals)
-    print(R_vals)
-    plt.scatter(b_vals, R_vals)
-    plt.show()
-
-    d_vals = range(1, 20)
-    R_vals = []
-    for d in d_vals:
-        cases = sim_N_index_cases(N, d, lam, alpha, beta, psi, b, rng=rng)
-        R_vals.append(calc_R_from_df(cases))
-
-    print(d_vals)
-    print(R_vals)
-    plt.scatter(d_vals, R_vals)
-    plt.show()
-
-    psi_vals = [0.025*x for x in range(1, 40)]
-    R_vals = []
-    for psi in psi_vals:
-        R_vals.append(calc_R(N, d, lam, alpha, beta, psi, b, rng=rng))
-
-    print(psi_vals)
-    print(R_vals)
-    plt.scatter(psi_vals, R_vals)
-    plt.show()
-
-'''
+    contacts = sim_N_index_cases(N, d, lam, alpha, beta, psi, b, rng=rng)
+    print("Contact data frame:")
+    print(contacts)
 
 
 if __name__ == "__main__":
